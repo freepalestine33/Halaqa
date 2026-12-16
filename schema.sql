@@ -29,10 +29,37 @@ create table public.entries (
 create function public.is_sheikh() returns boolean language sql stable security definer set search_path = '' as
 $$ select exists (select 1 from public.profiles where id = auth.uid() and role = 'sheikh') $$;
 
+create table public.halaqa_invitations (
+  code text primary key,
+  used_by uuid references auth.users on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table public.halaqa_invitations enable row level security;
+
 create function public.new_user() returns trigger language plpgsql security definer set search_path = '' as $$
+declare requested_role text := coalesce(new.raw_user_meta_data->>'role','student');
+declare invitation text := coalesce(new.raw_user_meta_data->>'invitation_code','');
 begin
-  insert into public.profiles (id, name, phone)
-  values (new.id, coalesce(new.raw_user_meta_data->>'name',''), coalesce(new.raw_user_meta_data->>'phone',''));
+  if requested_role='sheikh' then
+    if invitation='' or not exists (
+      select 1 from public.halaqa_invitations
+      where code=invitation and used_by is null
+    ) then raise exception 'رمز دعوة الشيخ غير صحيح أو مستعمل'; end if;
+  else
+    requested_role := 'student';
+  end if;
+
+  insert into public.profiles (id, name, phone, role)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'name',''),
+    coalesce(new.raw_user_meta_data->>'phone',''),
+    requested_role
+  );
+
+  if requested_role='sheikh' then
+    update public.halaqa_invitations set used_by=new.id where code=invitation;
+  end if;
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.new_user();
@@ -99,3 +126,6 @@ create policy s_update on public.halaqa_settings for update to authenticated usi
 -- alter table public.profiles add column if not exists wird_from date;
 
 -- للمشاريع التي أُنشئت قبل ميزة موعد العرض: انسخ كتلة halaqa_settings أعلاه (من create table حتى آخر create policy) ونفّذها مرة واحدة
+
+-- أنشئ دعوة لكل شيخ قبل تسجيله. استبدل الرمز بقيمة قوية ثم أعطه للشيخ:
+-- insert into public.halaqa_invitations (code) values ('رمز-دعوة-قوي');
