@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>حلقة القرآن</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mut:#6e6e73;--line:#e5e5ea;--acc:#0f6b50;--soft:#e7f2ee;--bad:#c4342b;--badsoft:#fcecea;--warn:#9a6700}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--mut:#98989d;--line:#2c2c2e;--acc:#3fbf95;--soft:#12291f;--bad:#ff6b61;--badsoft:#2e1513;--warn:#e0b04a}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.65 -apple-system,"SF Arabic","IBM Plex Sans Arabic",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:96px}
+main{max-width:640px;margin:0 auto;padding:20px 16px}
+h1{font-size:30px;font-weight:700;margin:12px 0 2px}h2{font-size:19px;font-weight:600;margin:26px 4px 10px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-top:12px;box-shadow:0 1px 3px #0000000a}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:500;border:0;border-radius:12px;padding:9px 16px;background:var(--soft);color:var(--acc);cursor:pointer;text-decoration:none;display:inline-block}
+button.pri{background:var(--acc);color:var(--card)}button.no{background:var(--badsoft);color:var(--bad)}button.plain{background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:8px}
+label{display:block;margin-top:14px;font-size:14px;color:var(--mut)}
+.pill{font-size:13px;border-radius:99px;padding:2px 12px;background:var(--soft);color:var(--acc);white-space:nowrap}
+.pill.bad{background:var(--badsoft);color:var(--bad)}.pill.off{background:var(--bg);color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.vote{display:grid;gap:10px;margin:14px 0 6px}.vote button{width:100%;min-height:54px;font-size:17px;border-radius:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}.chips .pill{font-size:14px;padding:6px 12px}
+.hero details{margin-top:10px}.hero summary{cursor:pointer;color:var(--mut);font-size:14px;padding:6px 0}.minor{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.minor button{padding:8px 14px;font-size:15px}
+.debt{padding:14px}.debt .row b{font-size:16px}
+.stats .stat{cursor:pointer;-webkit-tap-highlight-color:transparent}.stats .stat:active{opacity:.6}.stats .card{margin:0;text-align:center;padding:14px 6px}.stats b{display:block;font-size:26px}
+.quran{font-size:28px;line-height:2.4;text-align:justify}
+.ex{font-size:24px;line-height:2.3;margin:2px 0}
+.w{display:inline-block;fill:currentColor;overflow:visible}.nb{white-space:nowrap}
+.sura{text-align:center;color:var(--acc);font-weight:600;margin:14px 0 6px;border-block:1px solid var(--line);padding:4px}
+.ayah.hide{filter:blur(9px);cursor:pointer;user-select:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px);border-top:1px solid var(--line)}
+nav button{background:transparent;color:var(--mut);flex:1;max-width:150px}nav button.on{color:var(--acc);background:var(--soft)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:12px}
+.day{aspect-ratio:1;border-radius:9px;display:grid;place-items:center;background:var(--bg);color:var(--mut)}
+.day.ok{background:var(--acc);color:var(--card)}.day.bad{background:var(--badsoft);color:var(--bad)}.day.now{outline:2px solid var(--acc)}
+.hz{display:grid;grid-template-columns:70px 1fr;gap:8px;align-items:center;margin-top:6px}
+.hz>button{padding:3px 0;font-size:13px}
+.cells{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.cells button{padding:0;height:28px;border-radius:7px;font-size:12px;background:var(--bg);color:var(--mut)}
+.cells button.on{background:var(--acc);color:var(--card)}.cells button.cur{outline:2px solid var(--warn)}
+.banner{background:var(--badsoft);color:var(--warn);text-align:center;font-size:13px;padding:6px 16px}
+dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);width:min(680px,calc(100% - 20px));max-height:88vh;margin:auto;padding:18px}
+.rpage{min-height:46vh;padding:6px 0}
+.rhead{position:sticky;top:-18px;background:var(--card);z-index:2;padding:0 0 10px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.rw.hid{visibility:hidden}.rw.bad,.rw.miss{color:var(--bad);border-bottom:2px solid var(--bad);cursor:pointer}.rw.miss{border-bottom-style:dotted}.rw.hint,.rw.near{color:var(--warn)}.rw.near{border-bottom:2px dotted var(--warn)}
+#rtoast{margin-top:8px;padding:10px 14px;background:var(--badsoft);color:var(--ink);font-size:15px}#rtoast .ex{font-size:22px;color:var(--bad)}
+dialog::backdrop{background:#0007;backdrop-filter:blur(4px)}
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<main id="app">جارٍ التحميل…</main>
+<div id="nav"></div>
+<dialog id="dlg"></dialog>
+<script type="application/json" id="qdata">__DATA__</script>
+<script src="config.js" onerror="void 0"></script>
+<script>
+"use strict";
+const Q = JSON.parse(document.getElementById('qdata').textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const ORD = ['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن'];
+const VERDICT = {excellent:'ممتاز', good:'جيد', repeat:'يُعاد'};
+const KIND = {wird:'الورد اليومي', ard:'العرض'};
+
+/* ---------- رسم الكلمات بأشكال ثابتة لا تتأثر بخطوط الجهاز ---------- */
+document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(Q.glyphs).map(([i,d])=>`<path id="g${i}" d="${d}"/>`).join('')}</defs></svg>`);
+function draw(w){
+  const [adv,...g] = Q.words[w]; let u = '';
+  for (let i=0;i<g.length;i+=3) u += `<use href="#g${g[i]}" x="${g[i+1]}" y="${g[i+2]}"/>`;
+  const h = Q.asc-Q.desc;
+  return `<svg class="w" data-w="${w}" role="img" aria-label="${w}" viewBox="0 ${-Q.asc} ${adv||1} ${h}" style="width:${adv/Q.em}em;height:${h/Q.em}em;vertical-align:${Q.desc/Q.em}em"><g transform="scale(1,-1)">${u}</g></svg>`;
+}
+// المسافة غير القابلة للكسر تبقي رقم الآية مع آخر كلمة
+const drawText = t => t.split(' ').filter(Boolean).map(c => `<span class="nb">${c.split('\xa0').filter(Boolean).map(draw).join(' ')}</span>`).join(' ');
+
+/* ---------- التاريخ ---------- */
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const date = s => new Date(s + 'T12:00:00');
+const today = () => iso(new Date());
+const addDays = (s,n) => { const d = date(s); d.setDate(d.getDate()+n); return iso(d); };
+const daysBetween = (a,b) => Math.round((date(b)-date(a))/864e5);
+const isArdDay = s => [1,4].includes(date(s).getDay());
+const nice = s => date(s).toLocaleDateString('ar-DZ',{weekday:'long',day:'numeric',month:'long'});
+
+/* ---------- الأثمان ---------- */
+const thName = i => `الثمن ${ORD[i%8]} من الحزب ${Math.floor(i/8)+1}`;
+const words = k => Q.ayat[k][2].split(/[ \xa0]+/).filter(w => w && w!=='۞' && !/^[\u0660-\u0669]+$/.test(w));
+const UNIT = {1:'ثمن', 2:'ربع', 4:'نصف', 8:'حزب'};
+function rangeName(i,j){ // من الثمن i إلى الثمن j
+  const n = j-i+1, z = `الحزب ${Math.floor(i/8)+1}`;
+  if (n===1) return thName(i);
+  if (n===8 && i%8===0) return z;
+  if (n===4 && i%4===0) return `النصف ${ORD[i/4%2]} من ${z}`;
+  if (n===2 && i%2===0) return `الربع ${ORD[i/2%4]} من ${z}`;
+  if (n===16 && i%8===0) return `الحزبان ${Math.floor(i/8)+1} و${Math.floor(i/8)+2}`;
+  return `من ${thName(i)} إلى ${thName(j)}`;
+}
+function names(list){ // يجمع الأثمان المتتالية
+  const runs = [];
+  for (const i of [...list].sort((a,b)=>a-b)){ const r = runs.at(-1); r && i===r[1]+1 ? r[1]=i : runs.push([i,i]); }
+  return runs;
+}
+const label = list => names(list).map(r=>rangeName(...r)).join('، ');
+const passage = list => names(list).map(r=>excerpt(...r)).join('<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">');
+const curList = p => p.current_thumn==null ? [] : Array.from({length:p.current_unit||1},(_,j)=>p.current_thumn+j);
+function excerpt(i,j=i){
+  const a = Q.athman[i][0], b = Q.athman[j][1], f = Q.ayat[a], l = Q.ayat[b];
+  const midStart = a>0 && Q.ayat[a-1][2].trim().indexOf('۞')>0;
+  return `<div class="row"><b>${rangeName(i,j)}</b><span class="mut">سورة ${esc(Q.surahs[f[0]])}${f[0]!==l[0]?' – '+esc(Q.surahs[l[0]]):''}</span></div>
+  <p class="mut">من قوله تعالى (الآية ${f[1]})</p><p class="ex">﴿ ${words(a).slice(0,5).map(draw).join(' ')} … ﴾</p>
+  <p class="mut">إلى قوله تعالى (الآية ${l[1]})</p><p class="ex">﴿ … ${words(b).slice(-5).map(draw).join(' ')} ﴾</p>
+  ${midStart?'<p class="mut">تنبيه: علامة الثمن في المصحف تقع أثناء الآية السابقة، وهنا يبدأ العرض من أول الآية التالية.</p>':''}`;
+}
+function reader(list, test){
+  stopRec(); R = null;
+  let h = `<div class="row"><b>${test?'اختبر حفظك: المس الآية لإظهارها':'قراءة برواية ورش'}</b><span><button data-act="test">${test?'إظهار الكل':'اختبر حفظي'}</button> <button class="pri" data-act="recite">سمّع بصوتك</button> <button class="plain" data-act="close">إغلاق</button></span></div>`;
+  for (const i of list){
+    const [a,b] = Q.athman[i]; let s = 0;
+    h += `<h2>${thName(i)}</h2>`;
+    for (let k=a;k<=b;k++){
+      const [sn,,text] = Q.ayat[k];
+      if (sn!==s){ h += `${s?'</div>':''}<div class="sura">سورة ${esc(Q.surahs[sn])}</div><div class="quran">`; s = sn; }
+      h += `<span class="ayah${test?' hide':''}" data-k="${k}">${drawText(text)}</span> `;
+    }
+    h += '</div>';
+  }
+  const d = $('#dlg'); d.innerHTML = h; d.dataset.list = list.join(','); d.dataset.test = test?1:'';
+  if (!d.open) d.showModal(); d.scrollTop = 0;
+}
+
+/* ---------- التسميع الصوتي: يكتب ما يُقرأ ويصحّح الخطأ ---------- */
+const SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+// هيكل الكلمة: بلا تشكيل ولا حروف مد، حتى يطابق ما يكتبه محرك الصوت (إملاء عادي) نص ورش العثماني
+const rskel = s => {
+  s = s.replace(/[ؐ-ؚـً-ٰٟۖ-ۭ]/g,'')
+       .replace(/[آأإٱ]/g,'ا').replace(/ؤ/g,'و').replace(/[ئىےی]/g,'ي')
+       .replace(/ة/g,'ه').replace(/ک/g,'ك').replace(/[^ء-ي]/g,'');
+  return s.replace(/[اويء]/g,'') || s.replace(/ء/g,'');
+};
+function lev(a,b){ const d = Array.from({length:b.length+1},(_,j)=>j); for (let i=1;i<=a.length;i++){ let prev = d[0]; d[0] = i; for (let j=1;j<=b.length;j++){ const t = d[j]; d[j] = Math.min(d[j]+1, d[j-1]+1, prev+(a[i-1]===b[j-1]?0:1)); prev = t; } } return d[b.length]; }
+const same = (a,b) => { if (a===b) return true; const n = Math.max(a.length,b.length); return n>2 && lev(a,b) <= Math.floor(n/3); };
+// حروف يخلط فيها المحرك أو اللسان كثيرًا: نقبل الكلمة لكن نلفت إلى مخرج الحرف
+const fold = s => s.replace(/[ثص]/g,'س').replace(/[ذظ]/g,'ز').replace(/ض/g,'د').replace(/ط/g,'ت').replace(/ق/g,'ك').replace(/ح/g,'ه').replace(/غ/g,'خ').replace(/ع/g,'ء');
+const near = (a,b) => a!==b && fold(a)===fold(b);
+// يختار من بدائل المحرك الأقرب إلى الكلمات المنتظرة، فنستفيد من أننا نعرف النص مسبقًا
+function rscore(words){ if (!R) return 0; const E = R.E, T = R.toks; let p = R.p, sc = 0;
+  for (const w of words){ const k = rskel(w); if (!k || p>=E.length) continue;
+    if (same(T[E[p]].sk,k)){ sc += 2 + (T[E[p]].sk===k); p++; } else if (p+1<E.length && same(T[E[p+1]].sk,k)){ sc += 1; p += 2; } }
+  return sc; }
+/* أحكام الوصل في رواية ورش عن نافع كما ترمز لها علامات النص نفسها (لا تغيّر الحروف المعروضة، بل تحدد ما يُقبل نطقًا):
+   - الإدغام: يحمل أول حرف من الكلمة التالية شدّة، وآخر حرف في الكلمة الأولى ساكن أو بلا حركة (مَن يَّقُولُ، أَن يَّضْرِبَ، مِّن رَّبِّهِمْ، قَد تَّبَيَّنَ، اضْرِب بِّعَصَاكَ)
+     فيُنطق الحرف الأخير مدغمًا فيما بعده، ويكتب محرك الصوت الكلمتين ككلمة واحدة بلا ذلك الحرف (أَن يَّضْرِبَ ← «أيضرب»).
+   - الإقلاب: نون ساكنة عليها ميم صغيرة ۢ قبل الباء (مِنۢ بَعْدِ) فتُنطق ميمًا.
+   - النقل ونحوه (قَدْ أَفْلَحَ ← «قدفلح») يغطّيه دمج الكلمتين بعد حذف الهمزة والمد من الهيكل. */
+const MKS = /[ؐ-ًؚ-ٰٟۖ-ۭ]/;
+function rletters(w){ const o = []; for (const c of w){ if (MKS.test(c)){ if (o.length) o[o.length-1].m += c; } else o.push({c, m:''}); } return o; }
+const rsk0 = x => { const t = rskel(x); return /^[اويء]*$/.test(t) ? '' : t; };   // هيكل بلا الرجوع إلى حرف المد إذا لم يبق غيره
+function rpair(p){            // الصور المقبولة للكلمتين p و p+1 إذا نُطقتا موصولتين
+  if (p+1 >= R.E.length) return [];
+  const A = R.toks[R.E[p]], B = R.toks[R.E[p+1]], la = rletters(A.w), lb = rletters(B.w);
+  if (la.length<1 || lb.length<1) return [];
+  const last = la[la.length-1], first = lb[0], pre = la.slice(0,-1).map(x=>x.c+x.m).join(''), out = [];
+  if (first.m.includes('ّ') && !/[َُِ]|[ًٌٍ]|[ٖٗٞ]/.test(last.m) && !/^[ٱا]$/.test(last.c)) out.push({sk: rsk0(pre) + B.sk, why:'إدغام'});
+  if (last.c==='ن' && last.m.includes('ۢ') && first.c==='ب') out.push({sk: rsk0(pre) + 'م' + B.sk, why:'إقلاب'});
+  return out;
+}
+// تساهل في النطق: نقبل كلمة قريبة جدًا من المنتظرة (تظهر كهرمانية ولا تُعدّ خطأ)، والأحمر لمن غيّر الكلمة فعلًا
+const loose = (a,b) => { const n = Math.max(a.length,b.length); if (n<2) return false; if (n<=3 && fold(a[0]||'')!==fold(b[0]||'') && a.slice(-1)!==b.slice(-1)) return false; return lev(a,b) <= Math.max(1, Math.floor(n/2)); };
+let R = null, REC = null;
+function micUI(){ const m = $('#mic'); if (!m) return; m.textContent = R?.listening ? 'إيقاف' : R?.done ? 'أعد التسميع' : 'ابدأ القراءة'; m.className = R?.listening ? 'no' : 'pri'; }
+function stopRec(){ if (R){ R.listening = false; if (!R.done && R.q.length && R.p < R.E.length) rprocess(true); } const c = REC; REC = null; try { c && c.stop(); } catch {} micUI(); }
+function rset(i, st){ const t = R.toks[i]; t.state = st; if (st==='ok' || st==='near') R.badRun = 0; const el = document.querySelector(`.rw[data-t="${i}"]`); if (el) el.className = 'rw ' + st; }
+let TT = 0;
+function rtoast(html){ const e = $('#rtoast'); if (!e) return; e.innerHTML = html; e.hidden = false; clearTimeout(TT); TT = setTimeout(() => { e.hidden = true; }, 9000); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
+function rsweep(){ // علامة الآية تظهر بعد آخر كلمة منها، ورمز الثمن مع أول كلمة بعده
+  const T = R.toks;
+  T.forEach((t,i) => { if (t.spoken || t.state) return; let show = false;
+    if (t.digits){ for (let j=i-1;j>=0;j--) if (T[j].spoken){ show = !!T[j].state; break; } }
+    else { for (let j=i+1;j<T.length;j++) if (T[j].spoken){ show = !!T[j].state; break; } }
+    if (show) rset(i,'ok'); });
+}
+function rstat(){
+  const T = R.toks.filter(t=>t.spoken), n = T.length, ok = T.filter(t=>t.state==='ok'||t.state==='near').length, bad = T.filter(t=>t.state==='bad'||t.state==='miss').length, hint = T.filter(t=>t.state==='hint').length, nr = T.filter(t=>t.state==='near').length;
+  const e = $('#rstat'); if (e) e.textContent = `${ok} صحيحة من ${n}` + (bad?` · ${bad} خطأ`:'') + (nr?` · ${nr} للمراجعة`:'') + (hint?` · ${hint} تلميح`:'');
+}
+function rfeed(words){ if (!R || R.done) return; for (const raw of words){ const sk = rskel(raw); if (sk) R.q.push({raw, sk}); } rprocess(); }
+const la_pre = p => rletters(R.toks[R.E[p]].w).slice(0,-1).map(x=>x.c+x.m).join('');
+function rprocess(flush){
+  const {toks,E,q} = R, sk = i => toks[E[i]].sk, say = i => draw(toks[E[i]].w);
+  while (q.length && R.p < E.length){
+    const s = q[0], p = R.p, e = sk(p), prev = p ? toks[E[p-1]] : null;
+    if (prev && (prev.state==='bad'||prev.state==='miss') && same(prev.sk,s.sk)){ rset(E[p-1],'ok'); q.shift(); continue; }   // صحّح نفسه
+    const pa0 = rpair(p).filter(x => x.sk===s.sk);                                                                           // أحكام الوصل لها الأولوية (إدغام، إقلاب)
+    if (pa0.length){ rset(E[p],'ok'); rset(E[p+1],'ok'); R.p += 2; q.shift(); continue; }
+    if (same(e,s.sk) || near(e,s.sk)){ rset(E[p], near(e,s.sk) ? 'near' : 'ok'); R.p++; q.shift(); continue; }
+    if (q.length>1 && same(e, s.sk+q[1].sk)){ rset(E[p],'ok'); R.p++; q.splice(0,2); continue; }                          // كلمة قسّمها المحرك
+    if (p+1<E.length && same(e+sk(p+1), s.sk)){ rset(E[p],'ok'); rset(E[p+1],'ok'); R.p += 2; q.shift(); continue; }       // كلمتان جمعهما المحرك
+    const pa = rpair(p);                                                                                                     // أحكام الوصل: إدغام وإقلاب
+    if (pa.some(x => x.sk===s.sk || same(x.sk,s.sk))){ rset(E[p],'ok'); rset(E[p+1],'ok'); R.p += 2; q.shift(); continue; }
+    const idg = pa.find(x => x.why==='إدغام');
+    if (idg && !rsk0(la_pre(p)) && same(sk(p+1), s.sk)){ rset(E[p],'ok'); R.p++; continue; }                              // الحرف المدغم لا يُسمع (أَن ← يَّضْرِبَ)
+    let j = 0; for (let d=1; d<=3 && p+d<E.length; d++)   // كلمة قصيرة لا تُعتمد للمقارنة إلا إذا أكدتها الكلمة التي بعدها
+      if (same(sk(p+d),s.sk) && (s.sk.length>=3 || (q.length>1 && p+d+1<E.length && same(sk(p+d+1),q[1].sk)))){ j = d; break; }
+    if (j){ for (let d=0; d<j; d++) rset(E[p+d],'miss'); rset(E[p+j],'ok'); R.p += j+1; q.shift();
+      rtoast(`<b>تركتَ:</b> <span class="ex">${Array.from({length:j},(_,d)=>say(p+d)).join(' ')}</span>`); continue; }
+    if (prev && same(prev.sk,s.sk)){ q.shift(); continue; }                                                                  // تكرار
+    // إعادة: يرجع القارئ إلى كلمات قرأها قبل قليل (يعيد الجملة أو يبدأ من أولها) فنعيد المؤشر إلى هناك دون أن نعدّه خطأ
+    { let rb = -1, maybe = false;
+      for (let d=2; d<=40 && p-d>=0; d++){ const k = p-d;
+        if (!same(sk(k),s.sk)) continue;
+        if (q.length>1){ if (same(sk(k+1),q[1].sk)){ rb = k; break; } }
+        else if (s.sk.length>=4 || flush){ rb = k; break; } else maybe = true; }
+      if (rb>=0){ rset(E[rb],'ok'); R.p = rb+1; q.shift(); continue; }
+      if (maybe && !flush) break; }
+    // قفز للأمام: قرأ من موضع بعيد (تجاوز كلمات أو آيات) فنعيد المؤشر إلى حيث هو، ونعلّم ما تُرك
+    { let fk = -1, maybe = false;
+      for (let d=4; d<=80 && p+d<E.length; d++){ const k = p+d;
+        if (!same(sk(k),s.sk)) continue;
+        if (q.length>1){ if (same(sk(k+1),q[1].sk) && (q.length<3 || k+2>=E.length || same(sk(k+2),q[2].sk))){ fk = k; break; } }
+        else if (flush){ if (s.sk.length>=4){ fk = k; break; } } else if (s.sk.length>=3) maybe = true; }
+      if (fk>=0){ for (let d=0; d<fk-p; d++) rset(E[p+d],'miss'); rset(E[fk],'ok'); R.p = fk+1; q.shift();
+        rtoast(`<b>تجاوزتَ ${fk-p} كلمة</b> <span class="ex">${say(p)}…</span>`); continue; }
+      if (maybe) break; }
+    if (!flush && s.sk.length<3 && q.length<2) break;   // كلمة قصيرة مشكوك فيها: ننتظر الكلمة التالية
+    if (loose(e,s.sk)){ rset(E[p],'near'); R.p++; q.shift(); continue; }                                                   // قريبة جدًا: لا تُعدّ خطأ
+    R.badRun = (R.badRun||0) + 1;
+    if (R.badRun>2){ q.shift(); rtoast(`<b>لم أجد موضعك.</b> أكمل من <span class="ex">${say(p)}</span> أو أعد الجملة`); continue; }   // لا نتقدم ولا نملأ الصفحة أحمر: ننتظر كلمة تعيد الموضع
+    rset(E[p],'bad'); R.p++; q.shift();
+    rtoast(`<b>خطأ:</b> قلتَ «${esc(s.raw)}» والصواب <span class="ex">${say(p)}</span>`);
+  }
+  rsweep(); rstat(); if (R.p >= E.length) rfinish();
+}
+function rfinish(){
+  stopRec(); R.done = true; micUI();
+  const T = R.toks.filter(t=>t.spoken), ok = T.filter(t=>t.state==='ok'||t.state==='near').length, nearW = R.toks.filter(t=>t.state==='near'), wrong = R.toks.filter(t=>t.state==='bad'||t.state==='miss'), g = $('#dlg');
+  const pct = Math.round(100*ok/T.length), sh = me && me.role==='sheikh';
+  $('#rtoast').hidden = true;
+  $('#rsum').innerHTML = `<div class="card" style="background:var(--badsoft)"><b>انتهيت: ${pct}% صحيحة</b>${wrong.length?`<p class="mut">ما أخطأتَ فيه (راجعه):</p><div class="quran">${wrong.map(t=>`<span class="rw bad" style="border:0">${draw(t.w)}</span>`).join(' ')}</div>`:'<p>ما شاء الله، بلا خطأ.</p>'}${nearW.length?`<p class="mut">قريبة، راجع مخرج الحرف فيها:</p><div class="quran">${nearW.map(t=>`<span class="rw near" style="border:0">${draw(t.w)}</span>`).join(' ')}</div>`:''}
+    <p class="mut" style="font-size:13px">التطبيق يتحقق من الحروف والكلمات فقط. التشكيل والمدود وأحكام التجويد يضبطها الشيخ في العرض.</p>
+    <div class="actions">${g.dataset.kind && !sh?`<button class="pri" data-act="done" data-kind="${g.dataset.kind}" data-due="${g.dataset.due}" data-list="${R.list.join(',')}">سجّل الورد منجزًا</button>`:''}<button data-act="rreset">من البداية</button></div></div>`;
+  $('#rsum').scrollIntoView({block:'start'});
+}
+function rhint(){ if (!R || R.done || R.p>=R.E.length) return; rset(R.E[R.p],'hint'); R.p++; rsweep(); rstat(); if (R.p >= R.E.length) rfinish(); }
+function rstart(){
+  if (!SRC){ rtoast('هذا المتصفح لا يدعم التعرف على الصوت. استعمل Chrome، أو Safari على الآيفون مع تفعيل الإملاء.'); return; }
+  if (R.done) { recite(R.list); }
+  const rec = new SRC(); rec.lang = $('#rlang').value; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
+  try { localStorage.setItem('halaqa-lang', rec.lang); } catch {}
+  R.committed = {};
+  rec.onspeechstart = () => { R.tSpeech = performance.now(); R.latDone = false; };
+  rec.onresult = ev => {  R.gotResult = true; R.fails = 0;
+    if (R.tSpeech && !R.latDone){ R.latDone = true; R.lat = ((performance.now()-R.tSpeech)/1000).toFixed(1); }          // كم تأخر المحرك عن بدء صوتك حتى أرسل أول كلمة
+    if (ev.results.length && [...ev.results].some(r => !r.isFinal)) R.sawInterim = true; else if (!R.sawInterim){ R.nFin = (R.nFin||0)+1; if (R.nFin===4) rtoast('<b>ملاحظة:</b> متصفحك لا يرسل الكلمات أثناء القراءة، بل بعد أن تتوقف قليلًا. هذا قيد في المحرك (Safari على آيفون) وليس في التطبيق. جرّب Chrome على أندرويد أو الحاسوب لتظهر الكلمات لحظة النطق.'); }                     // الكلمات تُعتمد بعد استقرارها: كل الجملة المنتهية، وكل المؤقتة إلا آخر كلمة
+    if (R.tent) R.tent.forEach(i => { if (!R.toks[i].state){ const el = document.querySelector(`.rw[data-t="${i}"]`); if (el) el.className = 'rw hid'; } });   // امسح العرض المؤقت السابق
+    R.tent = [];
+    let tail = '';
+    for (let i=0;i<ev.results.length;i++){
+      const r = ev.results[i], done0 = R.committed[i]||0; let best = r[0].transcript;
+      if (r.isFinal && r.length>1){ let bs = -1; for (let a=0;a<r.length;a++){ const sc = rscore(r[a].transcript.trim().split(/\s+/).filter(Boolean).slice(done0)); if (sc>bs){ bs = sc; best = r[a].transcript; } } }
+      const w = best.trim().split(/\s+/).filter(Boolean), lim = r.isFinal ? w.length : Math.max(0,w.length-1), done = R.committed[i]||0;
+      if (lim > done){ R.committed[i] = lim; rfeed(w.slice(done,lim)); }
+      if (!r.isFinal) tail = w.slice(lim).join(' ');
+    }
+    if (tail && !R.done){      // آخر كلمة لم تُعتمد بعد: نعرضها فورًا إن طابقت المنتظر، فلا يشعر القارئ بتأخير
+      let j = R.p + R.q.length;
+      for (const t of tail.split(/\s+/).filter(Boolean)){ const k = rskel(t); if (!k) continue;
+        for (let d=0; d<=1 && j+d<R.E.length; d++){ const i = R.E[j+d], tk = R.toks[i];
+          if (!tk.state && (same(tk.sk,k) || near(tk.sk,k) || loose(tk.sk,k))){ const el = document.querySelector(`.rw[data-t="${i}"]`); if (el) el.className = 'rw ok'; R.tent.push(i); j += d+1; break; } } }
+    }
+    const h = $('#rheard'); if (h) h.textContent = (tail ? 'أسمع: ' + tail : '') + (R.lat ? `  ·  تأخر المحرك ${R.lat} ث` : '');
+  };
+  rec.onerror = ev => {
+    if (ev.error==='not-allowed' || ev.error==='service-not-allowed'){ R.listening = false; rtoast('لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح ثم أعد المحاولة. (يعمل في صفحة https فقط)'); }
+    else if (ev.error==='language-not-supported') rtoast('هذه اللهجة غير مدعومة، اختر لغة أخرى من القائمة.');
+    else if (ev.error!=='no-speech' && ev.error!=='aborted') rtoast('تعذّر التعرف على الصوت: ' + esc(ev.error));
+  };
+  const halt = () => { if (REC===rec) REC = null; R.listening = false; micUI(); rtoast('<b>توقف الاستماع.</b> أنهى المتصفح الجلسة (يحدث كثيرًا في Safari). اضغط «ابدأ القراءة» لتكمل من حيث وصلت.'); };
+  const begin = () => { R.t0 = Date.now(); R.gotResult = false; R.audio = false; clearTimeout(R.dog);
+    R.dog = setTimeout(() => { if (REC===rec && R?.listening && !R.audio && !R.gotResult) halt(); }, 6000);   // لم يبدأ التقاط الصوت: لا نتركه معلّقًا بصمت
+    try { rec.start(); return true; } catch { return false; } };
+  rec.onaudiostart = () => { R.audio = true; clearTimeout(R.dog); const h = $('#rheard'); if (h && !h.textContent) h.textContent = 'يستمع…'; };
+  rec.onend = () => {
+    if (REC!==rec || !R?.listening){ micUI(); return; }
+    R.committed = {};
+    R.fails = (Date.now()-R.t0 < 1500 && !R.gotResult) ? (R.fails||0)+1 : 0;      // انتهت الجلسة فور بدئها دون نتيجة: لا فائدة من إعادة المحاولة بلا نهاية
+    if (R.fails >= 3){ halt(); return; }
+    setTimeout(() => { if (REC===rec && R?.listening && !begin()) halt(); }, 150);   // استمرار الاستماع تلقائيًا بعد كل انتهاء
+    micUI();
+  };
+  REC = rec; R.listening = true; R.fails = 0; if (!begin()) halt(); micUI();
+}
+function recite(list){
+  stopRec();
+  const toks = [];
+  for (const i of list){ const [a,b] = Q.athman[i];
+    for (let k=a;k<=b;k++) for (const w of Q.ayat[k][2].split(/[ \xa0]+/).filter(Boolean)){
+      const digits = /^[٠-٩]+$/.test(w), spoken = !digits && w!=='۞'; toks.push({w, digits, spoken, sk: spoken ? rskel(w) : ''}); } }
+  R = {list, toks, E: toks.map((t,i)=>t.spoken?i:-1).filter(i=>i>=0), p:0, q:[], listening:false, done:false, committed:{}};
+  let lang = 'ar-SA'; try { lang = localStorage.getItem('halaqa-lang') || lang; } catch {}
+  const g = $('#dlg');
+  g.innerHTML = `<div class="rhead"><div class="row"><b>تسميع صوتي</b><span><button class="plain" data-act="rback" style="padding:4px 10px">عرض النص</button><button class="plain" data-act="close" style="padding:4px 10px">إغلاق</button></span></div>
+    <div class="actions" style="margin-top:8px"><button id="mic" class="pri" data-act="mic">ابدأ القراءة</button><button data-act="hint">تلميح</button><button class="plain" data-act="rreset" style="padding:9px 8px">من البداية</button>
+    <select id="rlang" style="width:auto;margin:0;padding:8px 10px;font-size:14px">${[['ar-SA','العربية (السعودية)'],['ar-DZ','العربية (الجزائر)'],['ar-MA','العربية (المغرب)'],['ar-EG','العربية (مصر)']].map(([v,l])=>`<option value="${v}" ${v===lang?'selected':''}>${l}</option>`).join('')}</select></div>
+    <p class="mut" style="margin-top:6px"><span id="rstat"></span> <span id="rheard"></span></p><div id="rtoast" class="card" hidden></div></div><div id="rsum" style="scroll-margin-top:190px"></div>
+    <div class="quran rpage">${toks.map((t,i)=>`<span class="rw hid" data-act="ovr" data-t="${i}">${draw(t.w)}</span>`).join(' ')}</div>`;
+  if (!g.open) g.showModal(); g.scrollTop = 0; rstat();
+}
+$('#dlg').addEventListener('close', () => { stopRec(); R = null; });
+
+/* ---------- الحساب: الورد والدين ---------- */
+function wirdFor(p, day){
+  const list = [...p.memorized].sort((a,b)=>a-b); if (!list.length) return [];
+  if (p.wird_fixed?.length && p.wird_from && day >= p.wird_from){        // ورد اختاره الطالب: يثبت لكل الأيام التالية حتى يغيّره
+    const fx = p.wird_fixed.filter(i => p.memorized.includes(i)).sort((a,b)=>a-b);
+    if (fx.length) return fx;
+  }
+  const blocks = new Map(); // أرباع وأنصاف وأحزاب كاملة كما في المصحف
+  for (const i of list){ const b = Math.floor(i/p.wird_count); blocks.set(b, [...(blocks.get(b)||[]), i]); }
+  const all = [...blocks.values()];
+  return all[Math.max(0, daysBetween(p.start_date, day)) % all.length];
+}
+const find = (es,kind,due) => es.find(e => e.kind===kind && e.due===due);
+function dueDays(p, kind){
+  const out = [];
+  for (let d=p.start_date; d<=today(); d=addDays(d,1))
+    if (kind==='ard' ? isArdDay(d) : p.memorized.length) out.push(d);
+  return out;
+}
+function debts(p, es){
+  const out = [];
+  for (const kind of ['ard','wird']) for (const due of dueDays(p,kind)){
+    const e = find(es,kind,due);
+    const owed = !e ? due < today() : e.status==='missed' || e.verdict==='repeat';
+    if (owed) out.push({kind,due});
+  }
+  return out.sort((a,b)=>a.due.localeCompare(b.due));
+}
+function streak(p, es){
+  let n = 0, d = today();
+  if (!find(es,'wird',d)) d = addDays(d,-1);
+  for (; d>=p.start_date; d=addDays(d,-1)){
+    const e = find(es,'wird',d);
+    if (e?.status==='excused') continue;
+    if (e?.status!=='done') break;
+    n++;
+  }
+  return n;
+}
+
+/* ---------- التخزين ---------- */
+const cfg = window.HALAQA_CONFIG || {};
+const LIVE = !!(cfg.url && cfg.key);
+function demoStore(){
+  const KEY = 'halaqa-demo-v1'; let mem;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || mem; } catch { return mem; } };
+  const save = db => { mem = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+  if (!load()){
+    const start = addDays(today(),-9), range = (a,b) => Array.from({length:b-a},(_,i)=>a+i);
+    const person = (id,name,role,mem_,cur) => ({id,name,role,phone:'',start_date:start,wird_count:2,wird_fixed:[],wird_from:null,memorized:mem_,current_thumn:cur,current_unit:1,direction:'desc',sheikh_note:''});
+    const db = {me:null, profiles:[person('sh','الشيخ (تجريبي)','sheikh',[],null), person('s1','طالب تجريبي ١','student',range(464,480),456), person('s2','طالب تجريبي ٢','student',range(0,10),10)], entries:[]};
+    for (let i=0;i<9;i++) if (i!==3 && i!==6) db.entries.push({student_id:'s1',kind:'wird',due:addDays(start,i),status:'done',done_on:addDays(start,i),thumns:[],verdict:null,note:''});
+    save(db);
+  }
+  return {
+    async me(){ const db = load(); return db.profiles.find(p=>p.id===db.me) || null; },
+    async enter(id){ const db = load(); db.me = id; save(db); },
+    async signOut(){ const db = load(); db.me = null; save(db); },
+    async signUp(f){ const db = load(), id = 'u'+Date.now(); db.profiles.push({id,name:f.name,phone:f.phone,role:'student',start_date:today(),wird_count:1,wird_fixed:[],wird_from:null,memorized:[],current_thumn:null,current_unit:1,direction:'desc',sheikh_note:''}); db.me = id; save(db); },
+    async signIn(){ throw new Error('في الوضع التجريبي استعمل أزرار الدخول التجريبي.'); },
+    async settings(){ return {mon_time:'', thu_time:'', ...(load().settings||{})}; },
+    async saveSettings(patch){ const db = load(); db.settings = {...(db.settings||{}), ...patch}; save(db); },
+    async profiles(){ return load().profiles; },
+    async entries(id){ return load().entries.filter(e=>!id || e.student_id===id); },
+    async saveProfile(id,patch){ const db = load(); Object.assign(db.profiles.find(p=>p.id===id), patch); save(db); },
+    async saveEntry(e){ const db = load(); const i = db.entries.findIndex(x=>x.student_id===e.student_id&&x.kind===e.kind&&x.due===e.due); i<0 ? db.entries.push(e) : db.entries[i]=e; save(db); },
+  };
+}
+async function liveStore(){
+  await new Promise((ok,no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'; s.onload = ok; s.onerror = () => no(new Error('تعذر الاتصال')); document.head.append(s); });
+  const sb = supabase.createClient(cfg.url, cfg.key);
+  const ok = ({data,error}) => { if (error) throw error; return data; };
+  async function all(q){ let out = [], from = 0; for(;;){ const page = ok(await q().range(from, from+999)); out = out.concat(page); if (page.length<1000) return out; from += 1000; } }
+  return {
+    async me(){ const {session} = ok(await sb.auth.getSession()); return session ? ok(await sb.from('profiles').select('*').eq('id',session.user.id).single()) : null; },
+    async signUp(f){ const d = ok(await sb.auth.signUp({email:f.email,password:f.password,options:{data:{name:f.name,phone:f.phone}}})); if (!d.session) throw new Error('أكّد بريدك الإلكتروني ثم سجّل الدخول.'); },
+    async signIn(f){ ok(await sb.auth.signInWithPassword({email:f.email,password:f.password})); },
+    async signOut(){ await sb.auth.signOut(); },
+    async settings(){ const d = {mon_time:'', thu_time:''}; try { const {data,error} = await sb.from('halaqa_settings').select('*').eq('id',1).maybeSingle(); return error||!data ? d : {...d, ...data}; } catch { return d; } },
+    async saveSettings(patch){ ok(await sb.from('halaqa_settings').upsert({id:1, ...patch})); },
+    async profiles(){ return all(() => sb.from('profiles').select('*').order('id')); },
+    async entries(id){ return all(() => { const q = sb.from('entries').select('*').order('student_id').order('kind').order('due'); return id ? q.eq('student_id',id) : q; }); },
+    async saveProfile(id,patch){ ok(await sb.from('profiles').update(patch).eq('id',id).select().single()); },
+    async saveEntry(e){ ok(await sb.from('entries').upsert(e,{onConflict:'student_id,kind,due'})); },
+  };
+}
+
+/* ---------- الواجهة ---------- */
+let store, me, people = [], es = [], sess = {mon_time:'', thu_time:''}, flash = '', tab = 'today', openStudent = null, signup = false;
+const chosen = {}; // ورد اختاره الطالب بنفسه قبل تسجيله
+const student = () => me.role==='sheikh' ? people.find(p=>p.id===openStudent) : me;
+const mine = p => es.filter(e=>e.student_id===p.id);
+const wa = (phone,label) => { let n = String(phone||'').replace(/\D/g,''); if (n.startsWith('00')) n = n.slice(2); else if (n.startsWith('0')) n = '213'+n.slice(1);
+  return n ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${n}">${label}</a>` : ''; };
+
+function authView(){
+  return `<h1>حلقة القرآن</h1><p class="mut">وِردك وعرضك ودَينك في مكان واحد — برواية ورش</p>
+  <form class="card" id="auth">
+    ${signup?`<label>الاسم<input name="name" required></label><label>رقم واتساب<input name="phone" type="tel" dir="ltr" placeholder="0X XX XX XX XX"></label>`:''}
+    ${LIVE?`<label>البريد الإلكتروني<input name="email" type="email" dir="ltr" required></label><label>كلمة السر<input name="password" type="password" minlength="6" dir="ltr" required></label>`:''}
+    <div class="actions"><button class="pri">${signup?'إنشاء الحساب':'دخول'}</button><button type="button" class="plain" data-act="toggle">${signup?'لدي حساب':'حساب طالب جديد'}</button></div>
+  </form>
+  ${LIVE?'':`<div class="card"><b>جرّب التطبيق</b><div class="actions"><button data-act="demo" data-id="s1">ادخل كطالب</button><button data-act="demo" data-id="sh">ادخل كشيخ</button></div></div>`}`;
+}
+/* موعد حصة العرض الذي يحدده الشيخ لكل من الاثنين والخميس */
+const timeOf = d => { const w = date(d).getDay(); return w===1 ? sess.mon_time : w===4 ? sess.thu_time : ''; };
+const fmtT = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t||''); if (!m) return ''; const h = +m[1]; return `${h%12||12}:${m[2]} ${h<12?'صباحًا':'مساءً'}`; };
+function ardTime(d){
+  if (d < today()) return '';                         // العروض الفائتة (دَين) لا موعد لها
+  const t = timeOf(d), f = fmtT(t); if (!f) return '';
+  let when = ''; if (d===today()){ const [h,mi] = t.split(':').map(Number), n = new Date(), diff = h*60+mi-(n.getHours()*60+n.getMinutes());
+    when = diff>=60 ? ` · بعد ${Math.floor(diff/60)} س${diff%60?' و'+diff%60+' د':''}` : diff>0 ? ` · بعد ${diff} د` : ' · انتهى الموعد'; }
+  return `<p class="pill" style="display:inline-block;margin:6px 0">🕘 الحصة الساعة ${f}${when}</p>`;
+}
+function taskCard(p, kind, due){
+  const e = find(mine(p),kind,due), sh = me.role==='sheikh';
+  const list = kind==='wird' ? (e?.thumns?.length ? e.thumns : chosen[p.id+due] || wirdFor(p,due)) : (e?.thumns?.length ? e.thumns : curList(p));
+  const state = !e ? '<span class="pill off">لم يُسجَّل بعد</span>' : e.status==='excused' ? '<span class="pill off">معذور</span>'
+    : e.status==='missed' || e.verdict==='repeat' ? `<span class="pill bad">${e.verdict==='repeat'?'يُعاد':'دَين'}</span>` : `<span class="pill">تم ✓${e.verdict?' — '+VERDICT[e.verdict]:''}</span>`;
+  const b = (act,label,cls='') => `<button class="${cls}" data-act="${act}" data-kind="${kind}" data-due="${due}" data-list="${list.join(',')}">${label}</button>`;
+  const locked = !sh && (e?.status==='excused' || ['good','excellent'].includes(e?.verdict));
+  return `<div class="card"><div class="row"><h3>${KIND[kind]}</h3>${state}</div>
+    ${kind==='ard' ? ardTime(due) : ''}
+    ${list.length ? passage(list) : '<p class="mut">لم يُحدَّد المقدار. اختره من «حفظي».</p>'}
+    ${kind==='wird' && p.wird_fixed?.length && p.wird_from && due>=p.wird_from ? '<p class="mut" style="font-size:13px;margin:6px 0">وِردك مُثبَّت لكل الأيام. غيّره متى شئت.</p>' : ''}
+    ${e?.note?`<p class="card" style="background:var(--soft)">ملاحظة الشيخ: ${esc(e.note)}</p>`:''}
+    <div class="actions">${list.length?b('read','اقرأ')+b('recite','سمّع بصوتك'):''}${kind==='wird'&&!e&&!sh&&p.memorized.length?b('pick','غيّر الورد','plain'):''}
+    ${locked?'':sh ? b('v-excellent','ممتاز','pri')+b('v-good','جيد')+b('v-repeat','يُعاد','no')+b('excuse','عذر','plain')+(e?b('note','ملاحظة','plain'):'')
+      : b('done', kind==='wird'?'راجعت وِردي':'أجريت العرض','pri') + b('missed','لم أفعل','no')}</div></div>`;
+}
+const listFor = (p,kind,due) => { const e = find(mine(p),kind,due); return kind==='wird' ? (e?.thumns?.length ? e.thumns : chosen[p.id+due] || wirdFor(p,due)) : (e?.thumns?.length ? e.thumns : curList(p)); };
+/* بطاقة بسيطة كاستطلاع المجموعة: خياران كبيران، والباقي ثانوي */
+function pollCard(p, kind, due){
+  const e = find(mine(p),kind,due), list = listFor(p,kind,due);
+  const locked = e?.status==='excused' || ['good','excellent'].includes(e?.verdict);
+  const done = e?.status==='done' && e.verdict!=='repeat', missed = e?.status==='missed' || e?.verdict==='repeat';
+  const state = !e ? '<span class="pill off">لم تُجب بعد</span>' : e.status==='excused' ? '<span class="pill off">معذور</span>'
+    : missed ? `<span class="pill bad">${e.verdict==='repeat'?'يُعاد':'دَين'}</span>` : `<span class="pill">تم ✓${e.verdict?' — '+VERDICT[e.verdict]:''}</span>`;
+  const b = (act,lab,cls='') => `<button class="${cls}" data-act="${act}" data-kind="${kind}" data-due="${due}" data-list="${list.join(',')}">${lab}</button>`;
+  const yes = kind==='wird' ? '✅ أكملتُ وردي' : '✅ أجريتُ العرض', no = kind==='wird' ? '❌ لم أكمل وردي — دَين' : '❌ لم أجرِ العرض — دَين';
+  return `<div class="card hero"><div class="row"><h3>${kind==='wird'?'الورد اليومي':'عرض اليوم'}</h3>${state}</div>
+    ${kind==='ard' ? ardTime(due) : ''}
+    ${list.length ? `<p style="font-size:18px;font-weight:600;margin:8px 0 2px">${label(list)}</p>` : '<p class="mut">لم يُحدَّد المقدار. اختره من «حفظي».</p>'}
+    ${kind==='wird' && p.wird_fixed?.length && p.wird_from && due>=p.wird_from ? '<p class="mut" style="font-size:13px;margin:2px 0">وِردك مُثبَّت لكل الأيام</p>' : ''}
+    ${e?.note?`<p class="card" style="background:var(--soft)">ملاحظة الشيخ: ${esc(e.note)}</p>`:''}
+    ${locked || !list.length ? '' : `<div class="vote">${b('done',yes+(done?' ✓':''), missed?'plain':'pri')}${b('missed',no+(missed?' ✓':''),'no')}</div>`}
+    ${list.length ? `<div class="minor">${b('read','📖 اقرأ','plain')}${b('recite','🎙 سمّع بصوتك','plain')}${kind==='wird'&&!e&&p.memorized.length?b('pick','غيّر الورد','plain'):''}</div>
+    <details><summary>بداية المقدار ونهايته</summary>${passage(list)}</details>` : ''}</div>`;
+}
+function debtRow(p, d){
+  const list = listFor(p,d.kind,d.due), data = `data-kind="${d.kind}" data-due="${d.due}" data-list="${list.join(',')}"`;
+  return `<div class="card debt"><div class="row"><b>${KIND[d.kind]}</b><span class="mut">${nice(d.due)} · ${ago(d.due)}</span></div>
+    ${list.length?`<p class="mut" style="margin:4px 0 0">${label(list)}</p>`:''}
+    <div class="minor"><button class="pri" data-act="done" ${data}>قضيتُه ✓</button>${list.length?`<button class="plain" data-act="read" ${data}>📖 اقرأ</button>`:''}</div></div>`;
+}
+function todayView(p){
+  if (me.role==='sheikh') return todayViewFull(p);
+  const E = mine(p), D = debts(p,E), t = today();
+  let next = t; while (!isArdDay(next)) next = addDays(next,1);
+  return `<p class="mut" style="margin:0">${nice(t)}</p>
+  <div class="chips"><span class="pill">🔥 ${streak(p,E)} أيام</span><span class="pill ${D.length?'bad':''}" ${D.length?'data-act="godebt" style="cursor:pointer"':''}>دَين ${D.length}</span><span class="pill off">${p.memorized.length} ثمنًا محفوظًا</span></div>
+  ${p.sheikh_note?`<div class="card"><b>وصية الشيخ</b><p>${esc(p.sheikh_note)}</p></div>`:''}
+  ${pollCard(p,'wird',t)}
+  ${isArdDay(t) && t>=p.start_date ? pollCard(p,'ard',t) : `<div class="card"><div class="row"><b>العرض القادم</b><span class="pill">${nice(next)}</span></div>${ardTime(next)}${p.current_thumn!=null?`<p style="font-size:17px;font-weight:600;margin:8px 0 2px">${label(curList(p))}</p><details class="hero"><summary>بداية المقدار ونهايته</summary>${passage(curList(p))}</details>`:'<p class="mut">اختر المقدار الجديد من «حفظي».</p>'}</div>`}
+  ${people.filter(x=>x.role==='sheikh').map(x=>wa(x.phone,'مراسلة الشيخ على واتساب')).join('')}
+  ${D.length?`<h2 id="debts">دَينك (الأقدم أولًا)</h2>${D.slice(0,6).map(d=>debtRow(p,d)).join('')}${D.length>6?`<p class="mut">و${D.length-6} أخرى تظهر بعد قضاء هذه.</p>`:''}`:''}`;
+}
+function todayViewFull(p){
+  const E = mine(p), D = debts(p,E), t = today();
+  let next = t; while (!isArdDay(next)) next = addDays(next,1);
+  return `<p class="mut">${nice(t)}</p>
+  <div class="stats"><div class="card"><b>${streak(p,E)}</b><span class="mut">أيام متتالية</span></div><div class="card"><b style="color:${D.length?'var(--bad)':'var(--acc)'}">${D.length}</b><span class="mut">الدَّين</span></div><div class="card"><b>${p.memorized.length}</b><span class="mut">ثمنًا محفوظًا</span></div></div>
+  ${p.sheikh_note?`<div class="card"><b>وصية الشيخ</b><p>${esc(p.sheikh_note)}</p></div>`:''}
+  ${taskCard(p,'wird',t)}
+  ${isArdDay(t) && t>=p.start_date ? taskCard(p,'ard',t) : `<div class="card"><div class="row"><b>العرض القادم</b><span class="pill">${nice(next)}</span></div>${ardTime(next)}${p.current_thumn!=null?passage(curList(p)):'<p class="mut">اختر المقدار الجديد من «حفظي».</p>'}</div>`}
+  ${me.role!=='sheikh' ? people.filter(x=>x.role==='sheikh').map(x=>wa(x.phone,'مراسلة الشيخ على واتساب')).join('') : ''}
+  ${D.length?`<h2>دَينك (الأقدم أولًا)</h2>${D.slice(0,5).map(d=>`<p class="mut" style="margin-top:14px">${nice(d.due)}</p>${taskCard(p,d.kind,d.due)}`).join('')}${D.length>5?`<p class="mut">و${D.length-5} أخرى تظهر بعد قضاء هذه.</p>`:''}`:''}`;
+}
+const partOptions = (u, at) => Array.from({length:8/u},(_,k)=>`<option value="${k*u}" ${Math.floor(at/u)===k?'selected':''}>${u===8?'الحزب كاملًا':'ال'+UNIT[u]+' '+ORD[k]}</option>`).join('');
+function hifzView(p){
+  const has = new Set(p.memorized); let h = `<h2>مقدار العرض الجديد</h2><div class="card">
+  <label>الحزب<select id="selH">${Array.from({length:60},(_,i)=>`<option value="${i}" ${p.current_thumn!=null&&Math.floor(p.current_thumn/8)===i?'selected':''}>الحزب ${i+1} — ${esc(Q.surahs[Q.ayat[Q.athman[i*8][0]][0]])}</option>`).join('')}</select></label>
+  <label>المقدار<select id="selU">${[1,2,4,8].map(u=>`<option value="${u}" ${(p.current_unit||1)===u?'selected':''}>${UNIT[u]}</option>`).join('')}</select></label>
+  <label>أي جزء من الحزب<select id="selT">${partOptions(p.current_unit||1, (p.current_thumn||0)%8)}</select></label>
+  <label>اتجاه الحفظ<select id="selD"><option value="desc" ${p.direction==='desc'?'selected':''}>من الناس صعودًا</option><option value="asc" ${p.direction==='asc'?'selected':''}>من البقرة نزولًا</option></select></label>
+  <div class="actions"><button class="pri" data-act="current">اعتمد</button></div>
+  ${p.current_thumn!=null?'<hr style="border:0;margin:10px 0">'+passage(curList(p))+`<div class="actions"><button data-act="read" data-list="${curList(p)}">اقرأ واحفظ</button><button data-act="recite" data-list="${curList(p)}">سمّع بصوتك</button></div>`:''}</div>
+  <h2>ما أحفظه (يدور عليه الورد)</h2><div class="card"><label>مقدار الورد اليومي<select id="selW">${[1,2,4,8,16].map(n=>`<option value="${n}" ${p.wird_count===n?'selected':''}>${{1:'ثمن',2:'ربع حزب',4:'نصف حزب',8:'حزب',16:'حزبان'}[n]}</option>`).join('')}</select></label>
+  ${p.wird_fixed?.length?`<p class="mut" style="margin:10px 0">وِردك مُثبَّت: ${p.wird_fixed.length} ثمن منذ ${p.wird_from}. غيّر المقدار هنا أو من زر «غيّر الورد» في الرئيسية للعودة إلى التدوير.</p>`:''}
+  <p class="mut" style="margin:10px 0">المس رقم الحزب لتحديده كاملًا، أو المربعات لتحديد الأثمان.</p>`;
+  for (let z=0;z<60;z++){
+    h += `<div class="hz"><button data-act="hizb" data-z="${z}">حزب ${z+1}</button><div class="cells">${ORD.map((_,j)=>{const i=z*8+j;return `<button class="${has.has(i)?'on':''}${curList(p).includes(i)?' cur':''}" data-act="th" data-i="${i}" title="${thName(i)}" aria-pressed="${has.has(i)}">${j+1}</button>`}).join('')}</div></div>`;
+  }
+  return h+'</div>';
+}
+function historyView(p){
+  const E = mine(p), D = new Set(debts(p,E).map(d=>d.due)), t = today();
+  let start = addDays(t,-34); start = addDays(start,-date(start).getDay());
+  let cells = ['أحد','اثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(x=>`<span class="mut" style="font-size:11px">${x}</span>`).join('');
+  for (let d=start; d<=t; d=addDays(d,1)){
+    const done = E.some(e=>e.due===d&&e.status==='done');
+    cells += `<div class="day ${D.has(d)?'bad':done?'ok':''} ${d===t?'now':''}" title="${nice(d)}">${date(d).getDate()}</div>`;
+  }
+  const rows = [...E].sort((a,b)=>b.due.localeCompare(a.due)).slice(0,60).map(e=>`<div class="card"><div class="row"><b>${KIND[e.kind]}</b><span class="pill ${e.status==='missed'||e.verdict==='repeat'?'bad':''}">${e.status==='excused'?'معذور':e.status==='missed'?'دَين':e.verdict?VERDICT[e.verdict]:'تم'}</span></div>
+    <p class="mut">${nice(e.due)}${e.done_on&&e.done_on!==e.due?' · قُضي '+nice(e.done_on):''}</p>${e.thumns?.length?`<p class="mut">${label(e.thumns)}</p>`:''}${e.note?`<p>${esc(e.note)}</p>`:''}</div>`).join('');
+  return `<h2>آخر خمسة أسابيع</h2><div class="card"><div class="days">${cells}</div></div><h2>السجل</h2>${rows||'<p class="mut">لا سجل بعد.</p>'}`;
+}
+const ago = d => { const n = daysBetween(d, today()); return n<=0 ? 'اليوم' : n===1 ? 'أمس' : n===2 ? 'منذ يومين' : n<=10 ? `منذ ${n} أيام` : `منذ ${n} يومًا`; };
+function statDialog(k){      // قائمة الطلاب خلف الرقم: من أتمّ ورده اليوم، ومن عليه دَين وتواريخ كل دَين
+  const S = people.filter(x=>x.role==='student').map(x=>({p:x, D:debts(x,mine(x)), w:find(mine(x),'wird',today())}));
+  const row = (x, body) => `<div class="card" style="margin:8px 0"><div class="row"><b>${esc(x.p.name)}</b><span><button class="pri" style="padding:6px 14px" data-act="open" data-id="${x.p.id}">فتح</button></span></div>${body}</div>`;
+  let h;
+  if (k==='done'){
+    const yes = S.filter(x=>x.w?.status==='done'), no = S.filter(x=>x.w?.status!=='done');
+    h = `<b>أتمّوا ورد اليوم (${yes.length})</b><p class="mut" style="margin:2px 0">${nice(today())}</p>`
+      + (yes.map(x=>row(x, `<p class="mut">${x.w.verdict?esc(VERDICT[x.w.verdict]):'تمّ ✓'}</p>`)).join('') || '<p class="mut">لم يُتمّ أحد وِردَه بعد.</p>')
+      + (no.length ? `<p class="mut" style="margin:14px 0 4px">لم يُتمّوا بعد (${no.length}): ${no.map(x=>esc(x.p.name)).join('، ')}</p>` : '');
+  } else {
+    const dd = S.filter(x=>x.D.length).sort((a,b)=>b.D.length-a.D.length);
+    h = `<b>عليهم دَين (${dd.length})</b>`
+      + (dd.map(x=>row(x, `<p class="mut" style="margin:4px 0">${x.D.length} دَين</p>` + x.D.map(e=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--line,rgba(128,128,128,.2))"><span>${KIND[e.kind]}</span><span class="mut">${nice(e.due)} · ${ago(e.due)}</span></div>`).join(''))).join('') || '<p class="mut">لا دَين على أحد، ما شاء الله.</p>');
+  }
+  return h + '<div class="actions"><button class="plain" data-act="close">إغلاق</button></div>';
+}
+/* رسائل جاهزة للمجموعة (واتساب): تذكير الحلقة، وطالب الأسبوع */
+const wkday = d => date(d).toLocaleDateString('ar-DZ',{weekday:'long'});
+function weekWinners(){
+  const from = addDays(today(),-6), S = people.filter(x=>x.role==='student');
+  const sc = S.map(p => { const E = es.filter(e=>e.student_id===p.id && e.due>=from && e.due<=today());
+    return {name:p.name, wird:E.filter(e=>e.kind==='wird' && e.status==='done').length,
+            hifz:E.filter(e=>e.kind==='ard' && ['excellent','good'].includes(e.verdict)).reduce((n,e)=>n+(e.thumns?.length||0),0)}; });
+  const top = k => { const m = Math.max(0,...sc.map(x=>x[k])); return m ? sc.filter(x=>x[k]===m).map(x=>x.name) : []; };
+  return {sc, wird:top('wird'), hifz:top('hifz')};
+}
+// ختام الرسالة كما تكتبه المجموعة (إملاء عادي يظهر في كل الأجهزة وواتساب، فلا تظهر علامات ورش الصغيرة مربعات)
+const CLOSING = 'وفي ذلك فليتنافس المتنافسون';
+function quoteAyah(){ return CLOSING; }
+function groupMsg(kind){
+  const q = quoteAyah();
+  if (kind==='remind'){
+    let d = today(); while (!isArdDay(d)) d = addDays(d,1);
+    const t = timeOf(d);
+    return [`📌 موعد الحلقة ${d===today()?'اليوم':'يوم '+wkday(d)} بإذن الله${t?' على الساعة 🔴'+t+'🔴':''}`, '📌 يرجى من الجميع قراءة وِرده والتحضير الجيد والالتزام', q?`🔴 ${q}`:''].filter(Boolean).join('\n');
+  }
+  const W = weekWinners(), nm = a => a.length ? a.join(' و') : '—';
+  return ['🔴 بارك الله في جميع الحاضرين، وفقكم الله وسدد خطاكم', `🔴 طالب الأسبوع من حيث الحفظ: ${nm(W.hifz)}`, `🔴 طالب الأسبوع من حيث الورد اليومي: ${nm(W.wird)}`, q?`"${q}"`:''].filter(Boolean).join('\n');
+}
+function msgDialog(kind){
+  const g = $('#dlg'), W = weekWinners(); g.dataset.kind = '';
+  const why = kind==='week' ? `<p class="mut" style="font-size:13px;margin:6px 0">آخر 7 أيام — الورد (أيام الإنجاز): ${W.sc.slice().sort((a,b)=>b.wird-a.wird).map(x=>esc(x.name)+' '+x.wird).join('، ')||'—'}<br>الحفظ (أثمان أجازها الشيخ في العرض): ${W.sc.slice().sort((a,b)=>b.hifz-a.hifz).map(x=>esc(x.name)+' '+x.hifz).join('، ')||'—'}</p>` : '';
+  g.innerHTML = `<b>${kind==='remind'?'تذكير الحلقة':'طالب الأسبوع'}</b><p class="mut" style="margin:2px 0 8px">عدّل النص كما تشاء قبل الإرسال.</p>
+    <textarea id="msgTxt" rows="7" style="width:100%;font:inherit;line-height:1.8">${esc(groupMsg(kind))}</textarea>${why}
+    <div class="actions"><button class="pri" data-act="sharemsg">إرسال عبر واتساب</button><button data-act="copymsg">نسخ</button><button class="plain" data-act="close">إغلاق</button></div>`;
+  g.showModal();
+}
+function studentsView(){
+  const S = people.filter(p=>p.role==='student').map(p=>({p,D:debts(p,mine(p)),w:find(mine(p),'wird',today())})).sort((a,b)=>b.D.length-a.D.length);
+  return `<h1>الطلاب</h1><p class="mut">${nice(today())}${isArdDay(today())?' — يوم عرض':''}</p>
+  <div class="card"><b>رسائل المجموعة</b><p class="mut" style="margin:2px 0 8px">نص جاهز تعدّله ثم ترسله إلى مجموعة واتساب.</p><div class="actions"><button data-act="msg" data-k="remind">📌 تذكير الحلقة</button><button data-act="msg" data-k="week">🏆 طالب الأسبوع</button></div></div>
+  <div class="card"><b>موعد حصة العرض</b><p class="mut" style="margin:2px 0 8px">يظهر للطلاب في صفحة العرض. اتركه فارغًا لإخفائه.</p>
+    <div class="stats" style="grid-template-columns:1fr 1fr"><label>الاثنين<input type="time" id="tMon" value="${esc(sess.mon_time||'')}" dir="ltr"></label><label>الخميس<input type="time" id="tThu" value="${esc(sess.thu_time||'')}" dir="ltr"></label></div>
+    <div class="actions"><button class="pri" data-act="saveTimes">حفظ الموعد</button></div>${(()=>{ const m = flash; flash = ''; return m ? `<p style="color:var(--acc);margin:8px 0 0">${m}</p>` : ''; })()}</div>
+  <div class="stats"><div class="card"><b>${S.length}</b><span class="mut">طالبًا</span></div><div class="card stat" data-act="stat" data-k="done" role="button" tabindex="0"><b>${S.filter(x=>x.w?.status==='done').length}</b><span class="mut">أتمّوا ورد اليوم</span></div><div class="card stat" data-act="stat" data-k="debt" role="button" tabindex="0"><b>${S.filter(x=>x.D.length).length}</b><span class="mut">عليهم دَين</span></div></div>
+  ${S.map(({p,D,w})=>`<div class="card"><div class="row"><b>${esc(p.name)}</b><span><span class="pill ${w?.status==='done'?'':'off'}">${w?.status==='done'?'الورد ✓':'الورد —'}</span> <span class="pill ${D.length?'bad':''}">دَين ${D.length}</span></span></div>
+    <p class="mut">${p.current_thumn!=null?'العرض: '+label(curList(p)):'لم يختر مقدارًا'}</p><div class="actions"><button class="pri" data-act="open" data-id="${p.id}">فتح</button>${wa(p.phone,'واتساب')}</div></div>`).join('')||'<div class="card">لا يوجد طلاب بعد.</div>'}`;
+}
+function render(){
+  $('#banner').innerHTML = LIVE ? '' : '<div class="banner">وضع تجريبي: البيانات محفوظة في هذا المتصفح فقط</div>';
+  if (!me){ $('#app').innerHTML = authView(); $('#nav').innerHTML = ''; return; }
+  const sh = me.role==='sheikh', p = student();
+  const tabs = sh ? (p ? [['today','اليوم'],['hifz','الحفظ'],['history','السجل'],['back','الطلاب']] : [['today','الطلاب'],['me','حسابي']]) : [['today','اليوم'],['hifz','حفظي'],['history','السجل'],['me','حسابي']];
+  let h;
+  if (tab==='me') h = `<h1>حسابي</h1><form class="card" id="meForm"><label>الاسم<input name="name" value="${esc(me.name)}" required></label><label>رقم واتساب<input name="phone" type="tel" dir="ltr" value="${esc(me.phone)}"></label><div class="actions"><button class="pri">حفظ</button><button type="button" class="no" data-act="out">تسجيل الخروج</button></div></form>`;
+  else if (sh && !p) h = studentsView();
+  else {
+    h = `<h1>${esc(p.name)}</h1>` + (tab==='hifz'?hifzView(p):tab==='history'?historyView(p):todayView(p));
+    if (sh && tab==='today') h += `<form class="card" id="noteForm"><label>وصية للطالب<textarea name="note" rows="3">${esc(p.sheikh_note)}</textarea></label><div class="actions"><button class="pri">إرسال</button></div></form>`;
+  }
+  $('#app').innerHTML = h;
+  $('#nav').innerHTML = `<nav>${tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" data-act="tab" data-tab="${k}">${l}</button>`).join('')}</nav>`;
+}
+async function refresh(){
+  me = await store.me();
+  if (me){ people = await store.profiles(); es = await store.entries(me.role==='sheikh'?null:me.id); sess = await store.settings(); }
+  render();
+}
+async function save(p, kind, due, list, patch){
+  const old = find(mine(p),kind,due);
+  await store.saveEntry({student_id:p.id, kind, due, status:'done', done_on:today(), thumns:list, verdict:null, note:old?.note||'', ...patch});
+}
+async function act(el){
+  const a = el.dataset.act, d = el.dataset, p = me && student();
+  const list = d.list ? d.list.split(',').map(Number) : [];
+  if (a==='toggle'){ signup = !signup; return render(); }
+  if (a==='read'){ reader(list,false); const g = $('#dlg'); g.dataset.kind = d.kind||''; g.dataset.due = d.due||''; return; }
+  if (a==='recite'){ const g = $('#dlg'); if (d.kind){ g.dataset.kind = d.kind; g.dataset.due = d.due; } return recite(d.list ? list : g.dataset.list.split(',').map(Number)); }
+  if (a==='rback') return reader(R.list,false);
+  if (a==='mic') return R.listening ? stopRec() : rstart();
+  if (a==='hint') return rhint();
+  if (a==='rreset') return recite(R.list);
+  if (a==='ovr'){ const t = R?.toks[+d.t]; if (t && (t.state==='bad'||t.state==='miss')){ rset(+d.t,'ok'); rstat(); } return; }
+  if (a==='pick'){
+    const g = $('#dlg');
+    g.innerHTML = `<b>اختر ورد اليوم من محفوظك</b>${p.memorized.map(i=>`<label style="display:flex;gap:10px;color:var(--ink)"><input type="checkbox" style="width:auto;margin:0" value="${i}" ${list.includes(i)?'checked':''}>${thName(i)}</label>`).join('')}<div class="actions"><button class="pri" data-act="picked" data-due="${d.due}" data-fix="1">اعتمد لكل الأيام القادمة</button><button data-act="picked" data-due="${d.due}">لهذا اليوم فقط</button>${p.wird_fixed?.length?'<button class="plain" data-act="unfix">العودة إلى التدوير التلقائي</button>':''}<button class="plain" data-act="close">إلغاء</button></div>`;
+    return g.showModal();
+  }
+  if (a==='picked'){
+    const ids = [...$('#dlg').querySelectorAll('input:checked')].map(x=>+x.value);
+    if (!ids.length) return;
+    $('#dlg').close();
+    if (d.fix){ await store.saveProfile(p.id,{wird_fixed:ids, wird_from:d.due}); return refresh(); }   // يُحفظ في حسابه فيبقى بعد إعادة التحميل
+    chosen[p.id+d.due] = ids; return render();
+  }
+  if (a==='unfix'){ $('#dlg').close(); await store.saveProfile(p.id,{wird_fixed:[], wird_from:null}); return refresh(); }
+  if (a==='close') return $('#dlg').close();
+  if (a==='test'){ const g = $('#dlg'); return reader(g.dataset.list.split(',').map(Number), !g.dataset.test); }
+  if (a==='tab'){ if (d.tab==='back'){ openStudent = null; tab = 'today'; } else tab = d.tab; render(); return scrollTo(0,0); }
+  if (a==='sharemsg'){ const v = $('#msgTxt').value; window.open('https://wa.me/?text='+encodeURIComponent(v), '_blank', 'noopener'); return; }
+  if (a==='copymsg'){ const ta = $('#msgTxt'); let ok = false; try { await navigator.clipboard.writeText(ta.value); ok = true; } catch { ta.select(); try { ok = document.execCommand('copy'); } catch {} } el.textContent = ok ? 'تم النسخ ✓' : 'انسخ النص يدويًا'; return; }
+  if (a==='msg') return msgDialog(d.k);
+  if (a==='godebt'){ const e = $('#debts'); return e && e.scrollIntoView({behavior:'smooth', block:'start'}); }
+  if (a==='saveTimes'){ await store.saveSettings({mon_time:$('#tMon').value||'', thu_time:$('#tThu').value||''}); flash = 'تم حفظ الموعد ✓'; return refresh(); }
+  if (a==='stat'){ const g = $('#dlg'); g.dataset.kind = ''; g.innerHTML = statDialog(d.k); return g.showModal(); }
+  if (a==='open'){ if ($('#dlg').open) $('#dlg').close(); openStudent = d.id; tab = 'today'; render(); return scrollTo(0,0); }
+  if (a==='demo'){ await store.enter(d.id); tab='today'; openStudent=null; }
+  else if (a==='out'){ await store.signOut(); tab='today'; openStudent=null; people=[]; es=[]; }
+  else if (a==='done'){ await save(p,d.kind,d.due,list,{}); if ($('#dlg').open) $('#dlg').close(); }
+  else if (a==='missed') await save(p,d.kind,d.due,list,{status:'missed',done_on:null});
+  else if (a==='excuse') await save(p,d.kind,d.due,list,{status:'excused',done_on:null});
+  else if (a.startsWith('v-')){
+    const v = a.slice(2), old = find(mine(p),d.kind,d.due);
+    await save(p,d.kind,d.due,list,{verdict:v, done_on:old?.done_on||today()});
+    if (d.kind==='ard' && v!=='repeat' && list.length){
+      const i = list[0], patch = {memorized:[...new Set([...p.memorized,...list])]};
+      if (p.current_thumn===i){ // الانتقال إلى الثمن التالي
+        const u = p.current_unit||1, z = Math.floor(i/8), n = i%8+u<8 ? i+u : (p.direction==='asc' ? (z+1)*8 : (z-1)*8);
+        patch.current_thumn = n>=0 && n<480 ? n : null;
+      }
+      await store.saveProfile(p.id, patch);
+    }
+  }
+  else if (a==='note'){
+    const old = find(mine(p),d.kind,d.due), t = prompt('ملاحظة على هذا التسميع:', old?.note||''); if (t===null) return;
+    await save(p,d.kind,d.due,list,{...old, note:t});
+  }
+  else if (a==='current') await store.saveProfile(p.id,{current_thumn:+$('#selH').value*8 + +$('#selT').value, current_unit:+$('#selU').value, direction:$('#selD').value});
+  else if (a==='th' || a==='hizb'){
+    const has = new Set(p.memorized);
+    const ids = a==='th' ? [+d.i] : Array.from({length:8},(_,j)=>+d.z*8+j);
+    const all = ids.every(i=>has.has(i)); ids.forEach(i=> all ? has.delete(i) : has.add(i));
+    await store.saveProfile(p.id,{memorized:[...has].sort((x,y)=>x-y)});
+  }
+  else return;
+  await refresh();
+}
+const fail = e => alert('تعذر الحفظ: ' + (e.message || e));
+document.addEventListener('click', ev => {
+  const hidden = ev.target.closest('.ayah.hide'); if (hidden) return hidden.classList.remove('hide');
+  const el = ev.target.closest('[data-act]'); if (el) act(el).catch(fail);
+});
+document.addEventListener('change', ev => { if (ev.target.id==='selU') $('#selT').innerHTML = partOptions(+ev.target.value, 0); if (ev.target.id==='selW') store.saveProfile(student().id,{wird_count:+ev.target.value, wird_fixed:[], wird_from:null}).then(refresh).catch(fail); });
+document.addEventListener('submit', ev => {
+  ev.preventDefault(); const f = Object.fromEntries(new FormData(ev.target)), id = ev.target.id;
+  (async () => {
+    if (id==='auth') await (signup ? store.signUp(f) : store.signIn(f));
+    if (id==='meForm') await store.saveProfile(me.id,{name:f.name,phone:f.phone});
+    if (id==='noteForm') await store.saveProfile(student().id,{sheikh_note:f.note});
+    await refresh();
+  })().catch(e => alert(e.message || e));
+});
+(async () => { store = LIVE ? await liveStore() : demoStore(); await refresh(); })().catch(e => { $('#app').textContent = 'تعذر التشغيل: ' + e.message; });
+</script>
+</body>
+</html>
