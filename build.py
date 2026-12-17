@@ -5,8 +5,8 @@ import uharfbuzz as hb                          # pip install uharfbuzz fonttool
 from fontTools.ttLib import TTFont
 from dots import Dots, FA, QAF, FA_DOT_ALREADY_ABOVE, is_noon_fix, YA
 R = pathlib.Path(__file__).resolve().parent
-src = json.load(open(R/'data/warshData_v10.json', encoding='utf-8'))
-db = sqlite3.connect(':memory:'); db.executescript((R/'data/quran_athman.sql').read_text(encoding='utf-8'))
+src = json.load(open(R/'warshData_v10.json', encoding='utf-8'))
+db = sqlite3.connect(':memory:'); db.executescript((R/'quran_athman.sql').read_text(encoding='utf-8'))
 rows = db.execute('select start_sura,start_ayah,end_sura,end_ayah from quran_athman order by rowid').fetchall()
 idx = {(r['sura_no'], r['aya_no']): i for i, r in enumerate(src)}
 assert len(src) == 6214 and len(rows) == 480
@@ -21,7 +21,7 @@ data = {
 }
 # Words are shaped here and drawn as SVG paths, so no phone font engine can drop or move a dot or haraka
 # (iOS did exactly that with this font).
-ttf = R/'data/warsh.10.ttf'
+ttf = R/'warsh.10.ttf'
 tt = TTFont(ttf); order = tt.getGlyphOrder()
 hbfont = hb.Font(hb.Face(ttf.read_bytes()))
 words, glyphs, ids = {}, {}, {}
@@ -51,7 +51,7 @@ for w in sorted({w for r in src for w in re.split('[ \xa0]+', r['aya_text']) if 
             out += [i, gx, gy]
     words[w] = [x, *out]
 data.update(words=words, glyphs=glyphs, em=tt['head'].unitsPerEm, asc=tt['hhea'].ascent, desc=tt['hhea'].descent)
-html = (R/'src/template.html').read_text(encoding='utf-8')
+html = (R/'template.html').read_text(encoding='utf-8')
 html = html.replace('__DATA__', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
 (R/'index.html').write_text(html, encoding='utf-8')
 print('OK', len(html.encode()))
