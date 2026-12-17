@@ -188,7 +188,6 @@ function excerpt(i,j=i){
 }
 const BASMALA = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
 function reader(list, test){
-  stopRec(); R = null;
   let h = `<div class="reader-head"><div class="row"><b>${test?'اختبر حفظك: المس الآية لإظهارها':'قراءة برواية ورش'}</b><span><button data-act="test">${test?'إظهار الكل':'اختبر حفظي'}</button> <button class="plain" data-act="close">إغلاق</button></span></div></div>`;
   for (const i of list){
     const [a,b] = Q.athman[i]; let s = 0;
