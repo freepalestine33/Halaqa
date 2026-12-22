@@ -9,6 +9,7 @@ create table public.profiles (
   memorized int[] not null default '{}',
   current_thumn int check (current_thumn between 0 and 479),
   current_unit int not null default 1 check (current_unit in (1,2,4,8)),
+  current_fixed int[] not null default '{}',
   wird_fixed int[] not null default '{}',
   wird_from date,
   direction text not null default 'desc' check (direction in ('asc','desc')),
@@ -121,7 +122,8 @@ create policy s_update on public.halaqa_settings for update to authenticated usi
 -- بعد أن ينشئ الشيخ حسابه من التطبيق، اجعله شيخا (غيّر البريد):
 -- update public.profiles set role = 'sheikh' where id = (select id from auth.users where email = 'sheikh@example.com');
 
--- للمشاريع التي أُنشئت قبل ميزة تثبيت الورد: نفّذ هذين السطرين مرة واحدة
+-- للمشاريع التي أُنشئت قبل ميزتي تثبيت الورد واختيار أثمان العرض: نفّذ هذه الأسطر مرة واحدة
+-- alter table public.profiles add column if not exists current_fixed int[] not null default '{}';
 -- alter table public.profiles add column if not exists wird_fixed int[] not null default '{}';
 -- alter table public.profiles add column if not exists wird_from date;
 

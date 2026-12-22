@@ -177,7 +177,8 @@ function names(list){ // يجمع الأثمان المتتالية
 }
 const label = list => names(list).map(r=>rangeName(...r)).join('، ');
 const passage = list => names(list).map(r=>excerpt(...r)).join('<hr style="border:0;border-top:1px solid var(--line);margin:12px 0">');
-const curList = p => p.current_thumn==null ? [] : Array.from({length:p.current_unit||1},(_,j)=>p.current_thumn+j);
+const curList = p => p.current_fixed?.length ? [...new Set(p.current_fixed.filter(i=>Number.isInteger(i)&&i>=0&&i<480))].sort((a,b)=>a-b)
+  : p.current_thumn==null ? [] : Array.from({length:p.current_unit||1},(_,j)=>p.current_thumn+j);
 function excerpt(i,j=i){
   const a = Q.athman[i][0], b = Q.athman[j][1], f = Q.ayat[a], l = Q.ayat[b];
   const midStart = a>0 && Q.ayat[a-1][2].trim().indexOf('۞')>0;
@@ -267,17 +268,23 @@ async function liveStore(){
     async saveSettings(patch){ ok(await sb.from('halaqa_settings').upsert({id:1, ...patch})); },
     async profiles(){ return all(() => sb.from('profiles').select('*').order('id')); },
     async entries(id){ return all(() => { const q = sb.from('entries').select('*').order('student_id').order('kind').order('due'); return id ? q.eq('student_id',id) : q; }); },
-    async saveProfile(id,patch){ ok(await sb.from('profiles').update(patch).eq('id',id).select().single()); },
+    async saveProfile(id,patch){
+      const result = await sb.from('profiles').update(patch).eq('id',id).select().single();
+      if (result.error && /current_fixed|42703|PGRST204/i.test(String(result.error.message||result.error))){
+        throw new Error('قاعدة البيانات لا تحتوي على عمود اختيار أثمان العرض بعد. نفّذ سطر migration الخاص بـ current_fixed من schema.sql في Supabase.');
+      }
+      ok(result);
+    },
     async saveEntry(e){ ok(await sb.from('entries').upsert(e,{onConflict:'student_id,kind,due'})); },
   };
 }
 
 /* ---------- الواجهة ---------- */
 const savedUi = (() => { try { return JSON.parse(sessionStorage.getItem('halaqa-ui')||'{}'); } catch { return {}; } })();
-let store, me, people = [], es = [], sess = {mon_time:'', thu_time:''}, flash = '', tab = savedUi.tab||'today', openStudent = savedUi.openStudent||null, signup = false, meEditing = savedUi.meEditing===true, presentationEditing = savedUi.presentationEditing===true, wirdEditing = savedUi.wirdEditing===true;
+let store, me, people = [], es = [], sess = {mon_time:'', thu_time:''}, flash = '', presentationSelection = Array.isArray(savedUi.presentationSelection) ? savedUi.presentationSelection.filter(i=>Number.isInteger(i)&&i>=0&&i<480) : [], tab = savedUi.tab||'today', openStudent = savedUi.openStudent||null, signup = false, meEditing = savedUi.meEditing===true, presentationEditing = savedUi.presentationEditing===true, wirdEditing = savedUi.wirdEditing===true;
 let restoreScroll = Number.isFinite(savedUi.scrollY) ? savedUi.scrollY : 0, hasRestoredScroll = false;
 function saveUi(){
-  try { sessionStorage.setItem('halaqa-ui',JSON.stringify({tab,openStudent,scrollY:window.scrollY,meEditing,presentationEditing,wirdEditing})); } catch {}
+  try { sessionStorage.setItem('halaqa-ui',JSON.stringify({tab,openStudent,scrollY:window.scrollY,meEditing,presentationEditing,wirdEditing,presentationSelection})); } catch {}
 }
 const chosen = {}; // ورد اختاره الطالب بنفسه قبل تسجيله
 const student = () => me.role==='sheikh' ? people.find(p=>p.id===openStudent) : me;
@@ -380,16 +387,14 @@ const partOptions = (u, at) => Array.from({length:8/u},(_,k)=>`<option value="${
 function hifzView(p){
   const has = new Set(p.memorized);
   const cur = p.current_thumn==null ? null : p.current_thumn;
-  const unit = p.current_unit||1;
-  const hizb = cur==null ? 0 : Math.floor(cur/8);
-  const th = cur==null ? 0 : cur%8;
   const wirdSummary = p.wird_fixed?.length ? p.wird_fixed.length+' ثمنًا مثبتًا' : ({1:'ثمن',2:'ربع حزب',4:'نصف حزب',8:'حزب',16:'حزبان'}[p.wird_count||1]+' تلقائيًا');
   let h = `<h2>مقدار العرض</h2>`;
   if (presentationEditing){
+    const selection = presentationSelection.length ? presentationSelection : curList(p);
     h += `<div class="card">
-      <label>الحزب<select id="selH">${Array.from({length:60},(_,z)=>`<option value="${z}" ${z===hizb?'selected':''}>الحزب ${z+1}</option>`).join('')}</select></label>
-      <label>المقدار<select id="selU">${[1,2,4,8].map(u=>`<option value="${u}" ${u===unit?'selected':''}>${UNIT[u]}${u===1?'':'ًا'}</option>`).join('')}</select></label>
-      <label>موضعه داخل الحزب<select id="selT">${partOptions(unit,th)}</select></label>
+      <p class="mut" style="margin:0 0 8px">${selection.length ? `الأثمان المختارة: ${esc(label(selection))}` : 'لم يُحدَّد العرض بعد.'}</p>
+      <button type="button" class="plain" data-act="presentationPick">اختيار الأثمان</button>
+      ${selection.length?'<button type="button" class="plain" data-act="presentationClear">مسح الاختيار</button>':''}
       <label>الاتجاه<select id="selD"><option value="desc" ${(p.direction||'desc')==='desc'?'selected':''}>من البقرة إلى الناس</option><option value="asc" ${p.direction==='asc'?'selected':''}>من الناس إلى البقرة</option></select></label>
       <div class="profile-actions"><button class="pri" data-act="current">حفظ التغيير</button><button type="button" class="plain" data-act="presentationCancel">إلغاء</button></div>
     </div>`;
@@ -525,8 +530,8 @@ async function save(p, kind, due, list, patch){
 async function act(el){
   const a = el.dataset.act, d = el.dataset, p = me && student();
   const list = d.list ? d.list.split(',').map(Number) : [];
-  if (a==='presentationEdit'){ presentationEditing=true; return render(); }
-  if (a==='presentationCancel'){ presentationEditing=false; return render(); }
+  if (a==='presentationEdit'){ presentationSelection=curList(p); presentationEditing=true; return render(); }
+  if (a==='presentationCancel'){ presentationSelection=[]; presentationEditing=false; return render(); }
   if (a==='wirdEdit'){ wirdEditing=true; return render(); }
   if (a==='wirdCancel'){ wirdEditing=false; return render(); }
   if (a==='meEdit'){ meEditing=true; return render(); }
@@ -542,6 +547,33 @@ async function act(el){
     }
     g.innerHTML = `<b>اختر ورد اليوم من أي جزء من القرآن</b><label>اختيار سورة<select id="pickSurah"><option value="">اختر سورة…</option>${Object.entries(Q.surahs).map(([n,name])=>`<option value="${n}">${name}</option>`).join('')}</select></label><p class="mut" style="margin:6px 0 10px">اختر سورة كاملة، أو اضغط المربعات لتحديد الأثمان المطلوبة يدويًا.</p><div style="max-height:55vh;overflow:auto">${rows}</div><div class="actions"><button class="pri" data-act="picked" data-due="${d.due}" data-fix="1">اعتمد لكل الأيام القادمة</button><button data-act="picked" data-due="${d.due}">لهذا اليوم فقط</button>${p.wird_fixed?.length?'<button class="plain" data-act="unfix">العودة إلى التدوير التلقائي</button>':''}<button class="plain" data-act="close">إلغاء</button></div>`;
     return g.showModal();
+  }
+  if (a==='presentationPick'){
+    const g = $('#dlg');
+    const selected = new Set(presentationSelection.length ? presentationSelection : curList(p));
+    let rows = '';
+    for (let z=0;z<60;z++){
+      rows += `<div class="hz"><b style="font-size:13px">حزب ${z+1}</b><div class="cells">${ORD.map((_,j)=>{const i=z*8+j;return `<button type="button" class="${selected.has(i)?'on':''}" data-act="presentationth" data-i="${i}" title="${thName(i)}" aria-pressed="${selected.has(i)}">${j+1}</button>`}).join('')}</div></div>`;
+    }
+    g.innerHTML = `<b>حدّد أثمان العرض</b><label>اختيار سورة<select id="pickSurah"><option value="">اختر سورة…</option>${Object.entries(Q.surahs).map(([n,name])=>`<option value="${n}">${name}</option>`).join('')}</select></label><p class="mut" style="margin:6px 0 10px">اختر سورة كاملة، أو اضغط المربعات لتحديد الأثمان المطلوبة يدويًا.</p><div style="max-height:55vh;overflow:auto">${rows}</div><div class="actions"><button class="pri" data-act="presentationPicked">اعتماد الاختيار</button><button class="plain" data-act="close">إلغاء</button></div>`;
+    return g.showModal();
+  }
+  if (a==='presentationClear'){
+    presentationSelection=[];
+    saveUi();
+    return render();
+  }
+  if (a==='presentationth'){
+    el.classList.toggle('on');
+    el.setAttribute('aria-pressed', el.classList.contains('on')?'true':'false');
+    return;
+  }
+  if (a==='presentationPicked'){
+    const ids = [...$('#dlg').querySelectorAll('[data-act="presentationth"].on')].map(x=>+x.dataset.i);
+    if (!ids.length) return alert('اختر ثمنًا واحدًا على الأقل.');
+    presentationSelection = ids.sort((x,y)=>x-y);
+    $('#dlg').close();
+    return render();
   }
   if (a==='pickth'){
     el.classList.toggle('on');
@@ -585,9 +617,11 @@ async function act(el){
     await save(p,d.kind,d.due,list,{verdict:v, done_on:old?.done_on||today()});
     if (d.kind==='ard' && v!=='repeat' && list.length){
       const i = list[0], patch = {memorized:[...new Set([...p.memorized,...list])]};
-      if (p.current_thumn===i){ // الانتقال إلى الثمن التالي
-        const u = p.current_unit||1, z = Math.floor(i/8), n = i%8+u<8 ? i+u : (p.direction==='asc' ? (z+1)*8 : (z-1)*8);
+      if (p.current_thumn===i){ // الانتقال إلى الثمن التالي بعد اعتماد الشيخ
+        const edge = p.current_fixed?.length ? (p.direction==='asc' ? Math.min(...list) : Math.max(...list)) : i;
+        const n = p.direction==='asc' ? edge-1 : edge+1;
         patch.current_thumn = n>=0 && n<480 ? n : null;
+        if (p.current_fixed?.length) patch.current_fixed = [];
       }
       await store.saveProfile(p.id, patch);
     }
@@ -596,7 +630,18 @@ async function act(el){
     const old = find(mine(p),d.kind,d.due), t = prompt('ملاحظة على هذا التسميع:', old?.note||''); if (t===null) return;
     await save(p,d.kind,d.due,list,{...old, note:t});
   }
-  else if (a==='current'){ await store.saveProfile(p.id,{current_thumn:+$('#selH').value*8 + +$('#selT').value, current_unit:+$('#selU').value, direction:$('#selD').value}); presentationEditing=false; }
+  else if (a==='current'){
+    const ids = [...new Set((presentationSelection.length ? presentationSelection : curList(p)).filter(i=>Number.isInteger(i)&&i>=0&&i<480))].sort((x,y)=>x-y);
+    if (!ids.length) return alert('حدّد أثمان العرض أولًا.');
+    el.disabled=true;
+    try {
+      await store.saveProfile(p.id,{current_thumn:ids[0], current_unit:p.current_unit||1, current_fixed:ids, direction:$('#selD').value});
+      flash='تم حفظ أثمان العرض ✓';
+    } finally {
+      el.disabled=false;
+    }
+    presentationSelection=[]; presentationEditing=false;
+  }
   else if (a==='th' || a==='hizb'){
     const has = new Set(p.memorized);
     const ids = a==='th' ? [+d.i] : Array.from({length:8},(_,j)=>+d.z*8+j);
@@ -618,11 +663,10 @@ document.addEventListener('change', ev => {
     const invite = $('#inviteField');
     if (invite){ invite.hidden = ev.target.value!== 'sheikh'; const input = invite.querySelector('input'); input.required = ev.target.value==='sheikh'; if (ev.target.value==='student') input.value=''; }
   }
-  if (ev.target.id==='selU') $('#selT').innerHTML = partOptions(+ev.target.value, 0);
   if (ev.target.id==='selW') store.saveProfile(student().id,{wird_count:+ev.target.value, wird_fixed:[], wird_from:null}).then(refresh).catch(fail);
   if (ev.target.id==='pickSurah' && ev.target.value){
     const surah = +ev.target.value;
-    $('#dlg').querySelectorAll('[data-act="pickth"]').forEach(button=>{
+    $('#dlg').querySelectorAll('[data-act="pickth"], [data-act="presentationth"]').forEach(button=>{
       const i = +button.dataset.i, [a,b] = Q.athman[i];
       const starts = Q.ayat[a][0], ends = Q.ayat[b][0];
       const inSurah = starts<=surah && ends>=surah;
