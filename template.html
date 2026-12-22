@@ -208,13 +208,11 @@ function reader(list, test){
 }
 const tafsirCache = new Map();
 let tafsirRequest = 0;
-const TAFSIR_SOURCE = 'https://quranenc.com/ar/browse/arabic_moyassar';
 async function showTafsir(k){
   const [sura, aya] = Q.ayat[k], key = `${sura}:${aya}`, request = ++tafsirRequest;
   const dialog = $('#tafsirDlg'), name = Q.surahs[sura];
   const heading = `<div class="reader-head"><div class="row"><b>تفسير ${esc(name)} — الآية ${aya}</b><button class="plain" data-act="tafsirClose">إغلاق</button></div></div>`;
-  const source = `<p class="mut" style="margin-top:14px">المصدر: <a href="${TAFSIR_SOURCE}" target="_blank" rel="noopener">QuranEnc — التفسير الميسر</a></p>`;
-  dialog.innerHTML = `${heading}<p class="mut">جارٍ تحميل التفسير من المصدر…</p>${source}`;
+  dialog.innerHTML = `${heading}<p class="mut">جارٍ تحميل التفسير من المصدر…</p>`;
   if (!dialog.open) dialog.showModal();
   try {
     let text = tafsirCache.get(key);
@@ -228,10 +226,10 @@ async function showTafsir(k){
       tafsirCache.set(key,text);
     }
     if (request!==tafsirRequest) return;
-    dialog.innerHTML = `${heading}<p style="font-size:18px;line-height:1.9;margin-top:10px">${esc(text)}</p>${source}`;
+    dialog.innerHTML = `${heading}<p style="font-size:18px;line-height:1.9;margin-top:10px">${esc(text)}</p>`;
   } catch (error) {
     if (request!==tafsirRequest) return;
-    dialog.innerHTML = `${heading}<p class="auth-error">تعذر تحميل التفسير من المصدر: ${esc(error.message||error)}</p><div class="actions"><button class="pri" data-act="tafsirRetry" data-k="${k}">إعادة المحاولة</button></div>${source}`;
+    dialog.innerHTML = `${heading}<p class="auth-error">تعذر تحميل التفسير من المصدر: ${esc(error.message||error)}</p><div class="actions"><button class="pri" data-act="tafsirRetry" data-k="${k}">إعادة المحاولة</button></div>`;
   }
 }
 
