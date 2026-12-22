@@ -112,6 +112,7 @@ dialog::backdrop{background:#0007;backdrop-filter:blur(4px)}
 <main id="app">جارٍ التحميل…</main>
 <div id="nav"></div>
 <dialog id="dlg"></dialog>
+<dialog id="tafsirDlg"></dialog>
 <script type="application/json" id="qdata">__DATA__</script>
 <script src="config.js?v=20261216-1719" onerror="void 0"></script>
 <script>
@@ -189,7 +190,7 @@ function excerpt(i,j=i){
 }
 const BASMALA = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
 function reader(list, test){
-  let h = `<div class="reader-head"><div class="row"><b>${test?'اختبر حفظك: المس الآية لإظهارها':'قراءة برواية ورش'}</b><span><button data-act="test">${test?'إظهار الكل':'اختبر حفظي'}</button> <button class="plain" data-act="close">إغلاق</button></span></div></div>`;
+  let h = `<div class="reader-head"><div class="row"><b>${test?'اختبر حفظك: المس الآية لإظهارها':'قراءة برواية ورش'}</b><span><button data-act="test">${test?'إظهار الكل':'اختبر حفظي'}</button> <button class="plain" data-act="close">إغلاق</button></span><p class="mut" style="font-size:13px;margin-top:4px">${test?'أظهر الآية ثم اضغط عليها لعرض التفسير الميسر.':'اضغط على الآية لعرض التفسير الميسر.'}</p></div></div>`;
   for (const i of list){
     const [a,b] = Q.athman[i]; let s = 0;
     h += `<h2>${thName(i)}</h2>`;
@@ -204,6 +205,34 @@ function reader(list, test){
   }
   const d = $('#dlg'); d.innerHTML = h; d.dataset.list = list.join(','); d.dataset.test = test?1:'';
   if (!d.open) d.showModal(); d.scrollTop = 0;
+}
+const tafsirCache = new Map();
+let tafsirRequest = 0;
+const TAFSIR_SOURCE = 'https://quranenc.com/ar/browse/arabic_moyassar';
+async function showTafsir(k){
+  const [sura, aya] = Q.ayat[k], key = `${sura}:${aya}`, request = ++tafsirRequest;
+  const dialog = $('#tafsirDlg'), name = Q.surahs[sura];
+  const heading = `<div class="reader-head"><div class="row"><b>تفسير ${esc(name)} — الآية ${aya}</b><button class="plain" data-act="tafsirClose">إغلاق</button></div></div>`;
+  const source = `<p class="mut" style="margin-top:14px">المصدر: <a href="${TAFSIR_SOURCE}" target="_blank" rel="noopener">QuranEnc — التفسير الميسر</a></p>`;
+  dialog.innerHTML = `${heading}<p class="mut">جارٍ تحميل التفسير من المصدر…</p>${source}`;
+  if (!dialog.open) dialog.showModal();
+  try {
+    let text = tafsirCache.get(key);
+    if (!text){
+      const response = await fetch(`https://quranenc.com/api/v1/translation/aya/arabic_moyassar/${sura}/${aya}?without_footnotes_symbols=1`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json(), result = payload?.result;
+      if (!result || String(result.sura)!==String(sura) || String(result.aya)!==String(aya) || typeof result.translation!=='string' || !result.translation.trim())
+        throw new Error('استجابة غير صالحة من المصدر');
+      text = result.translation;
+      tafsirCache.set(key,text);
+    }
+    if (request!==tafsirRequest) return;
+    dialog.innerHTML = `${heading}<p style="font-size:18px;line-height:1.9;margin-top:10px">${esc(text)}</p>${source}`;
+  } catch (error) {
+    if (request!==tafsirRequest) return;
+    dialog.innerHTML = `${heading}<p class="auth-error">تعذر تحميل التفسير من المصدر: ${esc(error.message||error)}</p><div class="actions"><button class="pri" data-act="tafsirRetry" data-k="${k}">إعادة المحاولة</button></div>${source}`;
+  }
 }
 
 /* ---------- الحساب: الورد والدين ---------- */
@@ -591,6 +620,8 @@ async function act(el){
   }
   if (a==='unfix'){ $('#dlg').close(); await store.saveProfile(p.id,{wird_fixed:[], wird_from:null}); return refresh(); }
   if (a==='close') return $('#dlg').close();
+  if (a==='tafsirClose'){ tafsirRequest++; return $('#tafsirDlg').close(); }
+  if (a==='tafsirRetry') return showTafsir(+d.k);
   if (a==='test'){ const g = $('#dlg'); return reader(g.dataset.list.split(',').map(Number), !g.dataset.test); }
   if (a==='tab'){ if (d.tab==='back'){ openStudent = null; tab = 'today'; } else tab = d.tab; presentationEditing=false; wirdEditing=false; render(); return scrollTo(0,0); }
   if (a==='sharemsg'){ const v = $('#msgTxt').value; window.open('https://wa.me/?text='+encodeURIComponent(v), '_blank', 'noopener'); return; }
@@ -658,6 +689,7 @@ window.addEventListener('scroll',()=>{ saveUi(); },{passive:true});
 window.addEventListener('pagehide',saveUi);
 document.addEventListener('click', ev => {
   const hidden = ev.target.closest('.ayah.hide'); if (hidden) return hidden.classList.remove('hide');
+  const ayah = ev.target.closest('.ayah[data-k]'); if (ayah) return showTafsir(+ayah.dataset.k);
   const el = ev.target.closest('[data-act]'); if (el) act(el).catch(fail);
 });
 document.addEventListener('change', ev => {
