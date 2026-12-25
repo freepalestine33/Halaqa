@@ -208,6 +208,24 @@ function reader(list, test){
 }
 const tafsirCache = new Map();
 let tafsirRequest = 0;
+function normalizeTafsirAyah(text){
+  return String(text||'').normalize('NFKD')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06EDـ]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/[ؤ]/g,'و').replace(/[ئىي]/g,'ي')
+    .replace(/[^\u0621-\u064A]/g,'');
+}
+function ayahTextSimilarity(a,b){
+  if (a===b) return 1;
+  if (a.length<2 || b.length<2) return 0;
+  const pairs = new Map();
+  for(let i=0;i<a.length-1;i++) pairs.set(a.slice(i,i+2),(pairs.get(a.slice(i,i+2))||0)+1);
+  let common=0;
+  for(let i=0;i<b.length-1;i++){
+    const pair=b.slice(i,i+2), count=pairs.get(pair)||0;
+    if(count){ common++; pairs.set(pair,count-1); }
+  }
+  return 2*common/(a.length+b.length-2);
+}
 async function showTafsir(k){
   const [sura, aya] = Q.ayat[k], key = `${sura}:${aya}`, request = ++tafsirRequest;
   const dialog = $('#tafsirDlg'), name = Q.surahs[sura];
@@ -228,7 +246,15 @@ async function showTafsir(k){
         if (!Array.isArray(surahTafsir)) throw new Error('استجابة غير صالحة من المصدر');
         tafsirCache.set(`sura:${sura}`, surahTafsir);
       }
-      const result = surahTafsir.find(item => String(item.sura)===String(sura) && String(item.aya)===String(aya));
+      // Warsh and the source's Hafs text use different ayah numbering in
+      // some places. Match the Arabic ayah itself, then use that row's tafsir.
+      const selectedText = normalizeTafsirAyah(Q.ayat[k][2]);
+      const candidates = surahTafsir
+        .filter(item => String(item.sura)===String(sura) && typeof item.arabic_text==='string')
+        .map(item => ({item, score:ayahTextSimilarity(selectedText,normalizeTafsirAyah(item.arabic_text))}))
+        .sort((a,b) => b.score-a.score || Math.abs(+a.item.aya-aya)-Math.abs(+b.item.aya-aya));
+      const match = candidates[0];
+      const result = match?.score >= 0.55 ? match.item : null;
       if (!result || typeof result.translation!=='string' || !result.translation.trim())
         throw new Error('لم يُعثر على تفسير هذه الآية في استجابة المصدر');
       text = result.translation;
