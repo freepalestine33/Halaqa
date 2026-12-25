@@ -217,11 +217,20 @@ async function showTafsir(k){
   try {
     let text = tafsirCache.get(key);
     if (!text){
-      const response = await fetch(`https://quranenc.com/api/v1/translation/aya/arabic_moyassar/${sura}/${aya}?without_footnotes_symbols=1`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json(), result = payload?.result;
-      if (!result || String(result.sura)!==String(sura) || String(result.aya)!==String(aya) || typeof result.translation!=='string' || !result.translation.trim())
-        throw new Error('استجابة غير صالحة من المصدر');
+      // Load the surah as a numbered list and select by aya. This avoids
+      // carrying a grouped/shared commentary into the following ayah.
+      let surahTafsir = tafsirCache.get(`sura:${sura}`);
+      if (!surahTafsir){
+        const response = await fetch(`https://quranenc.com/api/v1/translation/sura/arabic_moyassar/${sura}?without_footnotes_symbols=1`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json();
+        surahTafsir = payload?.result;
+        if (!Array.isArray(surahTafsir)) throw new Error('استجابة غير صالحة من المصدر');
+        tafsirCache.set(`sura:${sura}`, surahTafsir);
+      }
+      const result = surahTafsir.find(item => String(item.sura)===String(sura) && String(item.aya)===String(aya));
+      if (!result || typeof result.translation!=='string' || !result.translation.trim())
+        throw new Error('لم يُعثر على تفسير هذه الآية في استجابة المصدر');
       text = result.translation;
       tafsirCache.set(key,text);
     }
