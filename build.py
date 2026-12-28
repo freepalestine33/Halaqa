@@ -53,5 +53,6 @@ for w in sorted({w for r in src for w in re.split('[ \xa0]+', r['aya_text']) if 
 data.update(words=words, glyphs=glyphs, em=tt['head'].unitsPerEm, asc=tt['hhea'].ascent, desc=tt['hhea'].descent)
 html = (R/'template.html').read_text(encoding='utf-8')
 html = html.replace('__DATA__', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/'))
+html = html.replace('__RECITE__', (R/'recite.js').read_text(encoding='utf-8').replace('</script', '<\\/script'))   # voice-recitation engine, inlined
 (R/'index.html').write_text(html, encoding='utf-8')
 print('OK', len(html.encode()))
