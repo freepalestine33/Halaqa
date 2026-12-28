@@ -38,18 +38,18 @@ label{display:block;margin-top:14px;font-size:14px;color:var(--mut)}
 .basmala{display:block;text-align:center;color:var(--mut);font-size:.9em;margin:0 0 8px}
 .ayah.hide .ayah-text{filter:blur(9px);cursor:pointer;user-select:none}
 #rvPanel{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}#rvPanel[hidden]{display:none}
-.rv-line{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#rvStat{font-size:14px;font-weight:600}
+#rvStat{font-size:14px;font-weight:600}.rv-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .rv-opts{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin-top:8px}.rv-opts label{display:inline-flex;gap:6px;align-items:center;margin:0;font-size:14px;width:auto}
 .rv-opts input[type=checkbox]{width:auto;min-height:0;margin:0;accent-color:var(--acc)}.rv-opts select{width:auto;margin:0;padding:6px 10px;font-size:13px}
 #rvOpts[hidden]{display:none}#dlg.rv-on .reader-head p,#dlg.rv-on [data-act=test]{display:none}#dlg.rv-on .reader-head{padding-bottom:6px}
 #rvNote{font-size:13px;margin-top:6px;min-height:0}#rvNote:empty{display:none}
-#rvPanel button{padding:7px 12px;font-size:14px}
+#rvPanel button{padding:7px 10px;font-size:13.5px;min-height:0}.rv-btns{flex-wrap:nowrap}.rv-btns button{white-space:nowrap}
 .ayah-text .w{transition:color .12s,opacity .12s}
 .w.rd{color:var(--acc)}.w.tn{color:var(--acc);opacity:.82}
 .w.cur{color:var(--ink);border-radius:7px;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 24%,transparent);background:linear-gradient(to left,color-mix(in srgb,var(--acc) 30%,transparent) calc(var(--p,0)*100%),color-mix(in srgb,var(--acc) 10%,transparent) 0)}
 .w.bad{color:var(--bad);border-bottom:2px solid var(--bad)}.w.miss{color:var(--bad);border-bottom:2px dotted var(--bad)}
 #dlg.rv-hide .ayah-text .w:not(.rd):not(.tn):not(.cur):not(.bad):not(.miss):not(.hint){opacity:.05}
-#dlg.rv-hide .basmala{opacity:.05}
+#dlg.rv-hide .basmala{opacity:.05}#dlg.rv-hide .ayah:not(.rv-done) .ayah-number{opacity:.05}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 nav{position:fixed;bottom:0;inset-inline:0;display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px);border-top:1px solid var(--line)}
 nav button{background:transparent;color:var(--mut);flex:1;max-width:150px}nav button.on{color:var(--acc);background:var(--soft)}
@@ -223,15 +223,20 @@ function reader(list, test){
 }
 /* ---------- التسميع الصوتي في القراءة ---------- */
 const RV_SRC = window.SpeechRecognition || window.webkitSpeechRecognition;
+const RV_LOCAL = !!(RV_SRC && 'processLocally' in RV_SRC.prototype);       // Chrome الحديث: معالجة الصوت على الجهاز
 const rvGet = (k, d) => { try { const v = localStorage.getItem('halaqa-rv-' + k); return v == null ? d : v; } catch { return d; } };
 const rvPut = (k, v) => { try { localStorage.setItem('halaqa-rv-' + k, v); } catch {} };
+const rvAliasLoad = () => { try { return new Set(JSON.parse(rvGet('alias', '[]'))); } catch { return new Set(); } };
+const rvAliasSave = set => rvPut('alias', JSON.stringify([...set].slice(-400)));
 const RV_LANGS = [['ar-SA','العربية (السعودية)'],['ar-DZ','العربية (الجزائر)'],['ar-MA','العربية (المغرب)'],['ar-EG','العربية (مصر)']];
 const RV_PANEL = `<div id="rvPanel" hidden>
-  <div class="rv-line"><span id="rvStat">…</span><span><button data-act="rvMic" id="rvMic" class="pri">إيقاف مؤقت</button> <button data-act="rvHint" class="plain">تلميح</button> <button data-act="rvOpts" class="plain" aria-label="الخيارات">⚙︎</button></span></div>
+  <div id="rvStat">…</div>
+  <div class="rv-btns"><button data-act="rvMic" id="rvMic" class="pri">إيقاف مؤقت</button><button data-act="rvClear" id="rvClear" class="plain">محو الأخطاء</button><button data-act="rvHint" class="plain">تلميح</button><button data-act="rvOpts" class="plain" aria-label="الخيارات">⚙︎</button></div>
   <div class="rv-opts" id="rvOpts" hidden>
     <button data-act="rvReset" class="plain">↺ من البداية</button>
     <label><input type="checkbox" id="rvErr" data-rv="err"> إظهار الأخطاء</label>
-    <label><input type="checkbox" id="rvHide" data-rv="hide"> إخفاء النص حتى أقرأه</label>
+    <label><input type="checkbox" id="rvHide" data-rv="hide"> إخفاء الآيات حتى أقرأها</label>
+    ${RV_LOCAL?'<label><input type="checkbox" id="rvLocal" data-rv="local"> معالجة الصوت على الجهاز (تجريبي)</label>':''}
     <select id="rvStart" data-rv="start" aria-label="موضع البدء"><option value="first">أبدأ من أول الصفحة</option><option value="auto">حدّد موضعي تلقائيًا</option></select>
     <select id="rvLang" data-rv="lang" aria-label="اللهجة">${RV_LANGS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>
   </div><div id="rvNote" class="mut"></div></div>`;
@@ -242,59 +247,70 @@ function rvMicUI(){ const b = $('#rvMic'); if (b){ b.textContent = RV?.listening
 function rvOpen(){
   const d = $('#dlg'), els = [...d.querySelectorAll('.quran .ayah-text .w')].filter(e => e.dataset.w !== '۞' && Recite.skel(e.dataset.w));
   if (!els.length) return;
-  RV = { els, raw: els.map(e => e.dataset.w), cls: [], listening: false, rec: null, done: false, err: rvGet('err','0')==='1', hide: rvGet('hide','0')==='1', start: rvGet('start','first'), lang: rvGet('lang','ar-SA'), curShown: -1 };
-  RV.T = new Recite.Tracker(RV.raw, { start: RV.start==='auto' ? null : 0 });
+  const ay = [], by = new Map();                                     // كل آية وآخر كلمة فيها: يظهر رقمها بعد إتمامها
+  els.forEach((e, i) => { const a = e.closest('.ayah'); if (by.has(a)) by.get(a).last = i; else { const o = { el: a, last: i }; by.set(a, o); ay.push(o); } });
+  RV = { els, ay, raw: els.map(e => e.dataset.w), cls: [], listening: false, rec: null, finished: false, nErr: 0, alias: rvAliasLoad(),
+         err: rvGet('err','1') === '1', hide: rvGet('hide','1') === '1', start: rvGet('start','first'), lang: rvGet('lang','ar-SA'), local: RV_LOCAL && rvGet('local','0') === '1', curShown: -1 };
+  RV.T = new Recite.Tracker(RV.raw, { start: RV.start === 'auto' ? null : 0, alias: RV.alias });
   $('#rvPanel').hidden = false; $('#rvErr').checked = RV.err; $('#rvHide').checked = RV.hide; $('#rvStart').value = RV.start; $('#rvLang').value = RV.lang;
+  const lc = $('#rvLocal'); if (lc) lc.checked = RV.local;
   d.classList.add('rv-on'); d.classList.toggle('rv-hide', RV.hide);
   const t = $('#rvToggle'); if (t) t.textContent = '⏹ إنهاء التسميع';
-  rvStat('جارٍ التحضير…'); rvPaint(RV.T.view);
+  rvStat('جارٍ التحضير…'); rvPaint(RV.T.view); d.scrollTop = 0;
 }
 function rvClose(){
   if (!RV) return;
-  const R0 = RV; RV = null; R0.listening = false; clearTimeout(R0.dog);
+  const R0 = RV; RV = null; R0.listening = false; clearTimeout(R0.dog); clearTimeout(R0.noteT);
   try { if (R0.rec){ R0.rec.onend = R0.rec.onresult = R0.rec.onerror = null; R0.rec.abort(); } } catch {}
   const d = $('#dlg'); d.classList.remove('rv-on','rv-hide');
-  R0.els.forEach(e => { e.setAttribute('class','w'); e.style.removeProperty('--p'); });
+  R0.els.forEach(e => { e.setAttribute('class','w'); e.style.removeProperty('--p'); }); R0.ay.forEach(a => a.el.classList.remove('rv-done'));
   const p = $('#rvPanel'); if (p) p.hidden = true; const t = $('#rvToggle'); if (t) t.textContent = '🎙 تسميع';
 }
 /* يطبّق حالات المتتبّع على الكلمات: يغيّر فقط ما تغيّر */
 function rvPaint(v){
   const R0 = RV; if (!R0) return; const T = R0.T, ST = Recite.ST, n = R0.els.length, base = T.base == null ? 0 : T.base;
+  const top = Math.max(base, T.hi || 0);                             // ما قُرئ سابقًا يبقى ظاهرًا ولو أعاد القارئ آية قديمة
   let lo = 0;
   if (R0.start === 'auto'){ lo = n; for (let j = 0; j < n; j++) if (T.st[j] !== 0 || v.tent.has(j)){ lo = j; break; } }
+  let nErr = 0, rd = 0;
   for (let j = 0; j < n; j++){
     let c = '';
     if (j >= lo){
-      if (v.locked && j === v.curWord && !R0.done) c = 'cur';
-      else if (j < base){ const s = T.st[j]; c = R0.err && s === ST.BAD ? 'bad' : R0.err && s === ST.MISS ? 'miss' : 'rd'; }
+      if (v.locked && j === v.curWord) c = 'cur';
+      else if (j < top){ const s = T.st[j]; c = R0.err && s === ST.BAD ? 'bad' : R0.err && s === ST.MISS ? 'miss' : 'rd'; }
       else if (v.tent.has(j)) c = 'tn';
     }
+    if (c === 'bad' || c === 'miss') nErr++;
+    if (c && c !== 'cur') rd++;
     if (R0.cls[j] !== c){ R0.cls[j] = c; R0.els[j].setAttribute('class', c ? 'w ' + c : 'w'); if (c !== 'cur') R0.els[j].style.removeProperty('--p'); }
   }
-  if (v.locked && !R0.done){ const e = R0.els[v.curWord]; if (e){ e.style.setProperty('--p', (v.ratio || 0).toFixed(2)); rvFollow(e, v.curWord); } }
-  let rd = 0; for (let j = 0; j < n; j++) if (R0.cls[j] === 'rd' || R0.cls[j] === 'tn' || R0.cls[j] === 'bad' || R0.cls[j] === 'miss') rd++;
+  for (const a of R0.ay){ const done = !!R0.cls[a.last] && R0.cls[a.last] !== 'cur' && R0.cls[a.last] !== 'tn'; if (a.el.classList.contains('rv-done') !== done) a.el.classList.toggle('rv-done', done); }
+  if (v.locked){ const e = R0.els[v.curWord]; if (e){ e.style.setProperty('--p', (v.ratio || 0).toFixed(2)); rvFollow(e, v.curWord); } }
   R0.nRead = rd;
-  if (!R0.done){
-    rvStat(!v.locked ? (R0.listening ? 'أنصت… ابدأ القراءة' : 'متوقف') : `قرأتَ ${rd} من ${n} كلمة`);
-    if (v.locked && base >= n - 1 && T.located) rvFinish();
+  const clr = $('#rvClear'); if (clr){ clr.textContent = nErr ? `محو الأخطاء (${nErr})` : 'محو الأخطاء'; clr.classList.toggle('no', nErr > 0); clr.classList.toggle('plain', !nErr); }
+  if (nErr > R0.nErr){                                               // خطأ جديد: تنبيه
+    try { navigator.vibrate && navigator.vibrate(60); } catch {}
+    rvNote('<b>تنبيه:</b> لم تُقرأ هذه الكلمة كما ينبغي. صوابها مكتوب بالأحمر. أعد الكلمة أو الآية لتُصحَّح، أو تابع.');
+    clearTimeout(R0.noteT); R0.noteT = setTimeout(() => { if (RV === R0 && !R0.finished) rvNote(''); }, 6000);
   }
+  R0.nErr = nErr;
+  if (v.locked && base >= n - 1 && T.located) R0.finished = true;
+  rvStat(R0.finished ? 'أتممتَ القراءة ✓' : !v.locked ? (R0.listening ? 'أنصت… ابدأ القراءة' : 'متوقف') : `قرأتَ ${rd} من ${n} كلمة`);
+  if (R0.finished) rvSummary();
+}
+function rvSummary(){
+  const R0 = RV, g = $('#dlg'), sheikh = me?.role === 'sheikh';
+  const reg = !sheikh && g.dataset.kind ? `<div class="actions" style="margin-top:8px"><button class="pri" data-act="done" data-kind="${g.dataset.kind}" data-due="${g.dataset.due}" data-list="${g.dataset.list}">${g.dataset.kind === 'wird' ? 'سجّل الورد منجزًا' : 'سجّل العرض منجزًا'}</button></div>` : '';
+  const msg = !R0.err ? 'فعّل «إظهار الأخطاء» من ⚙︎ لترى ما يحتاج إلى مراجعة.' : R0.nErr ? `بقي ${R0.nErr} كلمة للمراجعة (بالأحمر). أعد الكلمة أو الآية لتُصحَّح، أو المس الكلمة إن قرأتها صحيحة، أو اضغط «محو الأخطاء».` : 'لم أجد ما يستدعي المراجعة. ما شاء الله.';
+  if (R0.sumKey !== msg + reg){ R0.sumKey = msg + reg; rvNote(msg + reg); }
 }
 function rvFollow(e, j){                                             // يُبقي الكلمة الحالية في مجال النظر
   if (RV.curShown === j) return; RV.curShown = j;
   const head = $('#dlg .reader-head'), top = (head ? head.getBoundingClientRect().bottom : 0) + 36, r = e.getBoundingClientRect();
   if (r.top < top || r.bottom > innerHeight - 120) e.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
-function rvFinish(){
-  const R0 = RV; R0.done = true; R0.listening = false;
-  try { R0.rec && R0.rec.abort(); } catch {} clearTimeout(R0.dog); rvMicUI();
-  const T = R0.T, ST = Recite.ST; let bad = 0, miss = 0;
-  for (let j = 0; j < R0.els.length; j++){ if (T.st[j] === ST.BAD) bad++; else if (T.st[j] === ST.MISS) miss++; }
-  rvPaint(T.view);
-  rvStat('أتممتَ القراءة ✓');
-  rvNote(R0.err ? (bad + miss ? `للمراجعة: ${bad} كلمة نُطقت بغير المتوقع، و${miss} كلمة يبدو أنها تُركت. المس الكلمة الحمراء إن كنتَ قرأتَها صحيحة.` : 'لم أجد ما يستدعي المراجعة.') : 'فعّل «إظهار الأخطاء» لترى ما يحتاج إلى مراجعة.');
-}
 function rvFeed(ev){
-  const R0 = RV; if (!R0 || R0.done) return;
+  const R0 = RV; if (!R0) return;
   R0.gotResult = true; R0.fails = 0;
   const res = Array.from(ev.results, r => ({ final: r.isFinal, alts: Array.from(r, a => ({ t: a.transcript, c: a.confidence > 0 ? a.confidence : null })) }));
   if (res.some(r => !r.final)) R0.sawInterim = true; else if (!R0.sawInterim && ++R0.nFin === 4) rvNote('<b>ملاحظة:</b> متصفحك لا يرسل الكلمات أثناء القراءة، بل بعد أن تتوقف قليلًا (Safari على آيفون). هذا قيد في المحرك، وفي Chrome تظهر الكلمات فور نطقها.');
@@ -302,66 +318,90 @@ function rvFeed(ev){
   rvPaint(v);
 }
 function rvHalt(msg){ const R0 = RV; if (!R0) return; R0.listening = false; clearTimeout(R0.dog); rvMicUI(); rvStat('توقف الاستماع'); rvNote(msg || '<b>توقف الاستماع.</b> أنهى المتصفح الجلسة (يحدث كثيرًا في Safari). اضغط «تابع القراءة» لتكمل من حيث وصلت.'); }
+/* يُعطي المحرك الكلمات القادمة ليرجّحها عند التعرّف (حيث يدعم ذلك: معالجة على الجهاز) */
+function rvBias(rec, R0){
+  try {
+    if (!R0.local || !('phrases' in rec) || typeof SpeechRecognitionPhrase !== 'function') return;
+    const from = R0.T.base || 0, w = R0.raw.slice(from, from + 90).map(x => x.replace(/[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '').replace(/ٱ/g, 'ا')), out = [];
+    for (let i = 0; i < w.length; i += 2) out.push(new SpeechRecognitionPhrase(w.slice(i, i + 3).join(' '), 3.0));
+    rec.phrases = out;
+  } catch {}
+}
 function rvStart(){
-  const R0 = RV; if (!R0 || R0.done) return;
+  const R0 = RV; if (!R0) return;
   if (!RV_SRC){ rvNote('هذا المتصفح لا يدعم التعرف على الصوت. استعمل Chrome، أو Safari على الآيفون مع تفعيل الإملاء.'); rvStat('غير مدعوم'); return; }
-  const rec = new RV_SRC(); rec.lang = R0.lang; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 5;
-  R0.rec = rec; R0.nFin = 0; rvNote('');
+  const rec = new RV_SRC(); rec.lang = R0.lang; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 8;
+  if (R0.local) { try { rec.processLocally = true; } catch {} }
+  R0.rec = rec; R0.nFin = 0; if (!R0.finished) rvNote('');
   rec.onresult = ev => { if (RV === R0 && R0.rec === rec) rvFeed(ev); };
   rec.onerror = ev => {
     if (RV !== R0) return;
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') rvHalt('لم يُسمح باستعمال الميكروفون. اسمح به من إعدادات المتصفح ثم أعد المحاولة. (يعمل في صفحة https فقط)');
-    else if (ev.error === 'language-not-supported') rvHalt('هذه اللهجة غير مدعومة، اختر لغة أخرى من القائمة.');
+    else if (ev.error === 'language-not-supported') rvHalt(R0.local ? 'هذه اللغة غير متاحة للمعالجة على الجهاز. أطفئ هذا الخيار من ⚙︎.' : 'هذه اللهجة غير مدعومة، اختر لغة أخرى من القائمة.');
     else if (ev.error !== 'no-speech' && ev.error !== 'aborted') rvNote('تعذّر التعرف على الصوت: ' + esc(ev.error));
   };
   rec.onaudiostart = () => { R0.audio = true; clearTimeout(R0.dog); if (RV === R0 && !R0.T.located && R0.listening) rvStat('أنصت… ابدأ القراءة'); };
-  const begin = () => { R0.t0 = Date.now(); R0.gotResult = false; R0.audio = false; clearTimeout(R0.dog);
+  const begin = () => { R0.t0 = Date.now(); R0.gotResult = false; R0.audio = false; clearTimeout(R0.dog); rvBias(rec, R0);
     R0.dog = setTimeout(() => { if (RV === R0 && R0.listening && !R0.audio && !R0.gotResult) rvHalt(); }, 6000);        // لم يبدأ التقاط الصوت: لا نتركه معلّقًا بصمت
     try { rec.start(); return true; } catch { return false; } };
   rec.onend = () => {
-    if (RV !== R0 || R0.rec !== rec || !R0.listening || R0.done){ rvMicUI(); return; }
+    if (RV !== R0 || R0.rec !== rec || !R0.listening){ rvMicUI(); return; }
     R0.T.newSession();                                                                // نتائج الجلسة الجديدة تبدأ من الصفر
     R0.fails = (Date.now() - R0.t0 < 1500 && !R0.gotResult) ? (R0.fails || 0) + 1 : 0;
     if (R0.fails >= 3){ rvHalt(); return; }
-    setTimeout(() => { if (RV === R0 && R0.rec === rec && R0.listening && !begin()) rvHalt(); }, 150);   // استمرار الاستماع تلقائيًا بعد كل انتهاء
+    if (!begin()) setTimeout(() => { if (RV === R0 && R0.rec === rec && R0.listening && !begin()) rvHalt(); }, 120);   // إعادة فورية حتى لا تضيع كلمات بين الجلستين
   };
   R0.listening = true; R0.fails = 0; R0.T.newSession(); if (!begin()) rvHalt(); rvMicUI(); rvStat(R0.T.located ? `قرأتَ ${R0.nRead || 0} من ${R0.els.length} كلمة` : 'أنصت… ابدأ القراءة');
 }
+function rvStopRec(){ const R0 = RV; if (!R0 || !R0.listening) return; R0.listening = false; clearTimeout(R0.dog); try { R0.rec.onend = null; R0.rec.abort(); } catch {} }
 function rvRestartTracker(){
   const R0 = RV; if (!R0) return;
-  R0.T = new Recite.Tracker(R0.raw, { start: R0.start === 'auto' ? null : 0 }); R0.cls = []; R0.done = false; R0.curShown = -1; rvNote('');
+  R0.T = new Recite.Tracker(R0.raw, { start: R0.start === 'auto' ? null : 0, alias: R0.alias }); R0.cls = []; R0.finished = false; R0.sumKey = ''; R0.nErr = 0; R0.curShown = -1; rvNote('');
   R0.els.forEach(e => { e.setAttribute('class','w'); e.style.removeProperty('--p'); }); rvPaint(R0.T.view);
 }
-function rvAct(a, el){
+async function rvLocalCheck(lang){                                   // هل تتوفر معالجة الصوت على الجهاز لهذه اللغة؟
+  try {
+    if (!RV_SRC.available) return true;
+    const st = await RV_SRC.available({ langs: [lang], processLocally: true });
+    if (st === 'unavailable') return false;
+    if (st === 'downloadable' && RV_SRC.install){ rvNote('جارٍ تنزيل حزمة اللغة للمعالجة على الجهاز…'); await RV_SRC.install({ langs: [lang], processLocally: true }); rvNote(''); }
+    return true;
+  } catch { return false; }
+}
+function rvAct(a){
   if (a === 'rvToggle'){ if (RV) rvClose(); else { rvOpen(); rvStart(); } return; }
   if (!RV) return;
   if (a === 'rvOpts'){ const o = $('#rvOpts'); o.hidden = !o.hidden; return; }
-  if (a === 'rvMic'){
-    if (RV.done){ rvRestartTracker(); }
-    if (RV.listening){ RV.listening = false; clearTimeout(RV.dog); try { RV.rec.stop(); } catch {} rvMicUI(); rvStat('متوقف مؤقتًا'); }
-    else rvStart();
-  }
-  else if (a === 'rvReset'){
-    const was = RV.listening; if (was){ RV.listening = false; try { RV.rec.onend = null; RV.rec.abort(); } catch {} }
-    rvRestartTracker(); if (was) rvStart(); else rvStat('جاهز');
+  if (a === 'rvMic'){ if (RV.listening){ rvStopRec(); rvMicUI(); rvStat('متوقف مؤقتًا'); } else rvStart(); }
+  else if (a === 'rvReset'){ const was = RV.listening; rvStopRec(); rvRestartTracker(); if (was) rvStart(); else rvStat('جاهز'); }
+  else if (a === 'rvClear'){                                         // محو كل علامات الخطأ
+    const T = RV.T, ST = Recite.ST; let c = 0;
+    for (let j = 0; j < RV.els.length; j++) if (T.st[j] === ST.BAD || T.st[j] === ST.MISS){ T.st[j] = ST.OK; c++; }
+    T.pend.clear(); RV.nErr = 0; RV.sumKey = ''; rvPaint(T.view);
+    rvNote(c ? `مُحيت ${c} علامة خطأ.` : 'لا توجد أخطاء لمحوها.'); clearTimeout(RV.noteT); RV.noteT = setTimeout(() => { if (RV && !RV.finished) rvNote(''); }, 3000);
   }
   else if (a === 'rvHint'){
     const j = RV.T.view.locked ? RV.T.view.curWord : (RV.T.base || 0), e = RV.els[j]; if (!e) return;
     e.classList.add('hint'); clearTimeout(RV.hintT); RV.hintT = setTimeout(() => e.classList.remove('hint'), 2200);
   }
 }
-function rvForgive(el){                                              // المس كلمة حمراء: «قرأتُها صحيحة»
+function rvForgive(el){                                              // المس كلمة حمراء: «قرأتُها صحيحة»، ويتعلّم التطبيق ما كتبه جهازك
   const j = RV.els.indexOf(el); if (j < 0) return;
-  RV.T.st[j] = Recite.ST.OK; RV.cls[j] = ''; rvPaint(RV.T.view);
+  const key = RV.T.learn(j); if (key){ rvAliasSave(RV.alias); rvNote('تمام. سأتذكّر أن جهازك يكتب هذه الكلمة هكذا فلا أعدّها خطأً بعد الآن.'); clearTimeout(RV.noteT); RV.noteT = setTimeout(() => { if (RV && !RV.finished) rvNote(''); }, 4000); }
+  RV.T.st[j] = Recite.ST.OK; RV.cls[j] = ''; RV.sumKey = ''; rvPaint(RV.T.view);
 }
-document.addEventListener('change', ev => {
+document.addEventListener('change', async ev => {
   const k = ev.target.dataset?.rv; if (!k || !RV) return;
-  if (k === 'err'){ RV.err = ev.target.checked; rvPut('err', RV.err ? '1' : '0'); rvPaint(RV.T.view); if (RV.done) rvFinish2(); }
+  if (k === 'err'){ RV.err = ev.target.checked; rvPut('err', RV.err ? '1' : '0'); RV.sumKey = ''; rvPaint(RV.T.view); }
   else if (k === 'hide'){ RV.hide = ev.target.checked; rvPut('hide', RV.hide ? '1' : '0'); $('#dlg').classList.toggle('rv-hide', RV.hide); }
-  else if (k === 'lang'){ RV.lang = ev.target.value; rvPut('lang', RV.lang); if (RV.listening){ try { RV.rec.onend = null; RV.rec.abort(); } catch {} RV.listening = false; rvStart(); } }
-  else if (k === 'start'){ RV.start = ev.target.value; rvPut('start', RV.start); const was = RV.listening; if (was){ RV.listening = false; try { RV.rec.onend = null; RV.rec.abort(); } catch {} } rvRestartTracker(); if (was) rvStart(); }
+  else if (k === 'lang' || k === 'local' || k === 'start'){
+    const was = RV.listening; rvStopRec();
+    if (k === 'lang'){ RV.lang = ev.target.value; rvPut('lang', RV.lang); }
+    if (k === 'local'){ RV.local = ev.target.checked; if (RV.local && !(await rvLocalCheck(RV.lang))){ RV.local = false; ev.target.checked = false; rvNote('المعالجة على الجهاز غير متاحة لهذه اللغة في هذا الجهاز.'); } rvPut('local', RV.local ? '1' : '0'); }
+    if (k === 'start'){ RV.start = ev.target.value; rvPut('start', RV.start); rvRestartTracker(); }
+    if (was && RV) rvStart();
+  }
 });
-const rvFinish2 = () => { const T = RV.T, ST = Recite.ST; let b = 0, m = 0; for (let j = 0; j < RV.els.length; j++){ if (T.st[j] === ST.BAD) b++; else if (T.st[j] === ST.MISS) m++; } rvNote(RV.err ? (b + m ? `للمراجعة: ${b} كلمة نُطقت بغير المتوقع، و${m} كلمة يبدو أنها تُركت. المس الكلمة الحمراء إن كنتَ قرأتَها صحيحة.` : 'لم أجد ما يستدعي المراجعة.') : 'فعّل «إظهار الأخطاء» لترى ما يحتاج إلى مراجعة.'); };
 $('#dlg').addEventListener('close', rvClose);
 const tafsirCache = new Map();
 let tafsirRequest = 0;
@@ -516,7 +556,7 @@ function taskCard(p, kind, due){
     ${list.length ? passage(list) : '<p class="mut">لم يُحدَّد المقدار. اختره من «حفظي».</p>'}
     ${kind==='wird' && p.wird_fixed?.length && p.wird_from && due>=p.wird_from ? '<p class="mut" style="font-size:13px;margin:6px 0">وِردك مُثبَّت لكل الأيام. غيّره متى شئت.</p>' : ''}
     ${e?.note?`<p class="card" style="background:var(--soft)">ملاحظة الشيخ: ${esc(e.note)}</p>`:''}
-    <div class="actions">${list.length?b('read','اقرأ'):''}        ${kind==='wird'&&!sh?b('pick','غيّر الورد','plain'):''}
+    <div class="actions">${list.length?b('recite','🎙 سمّع','pri')+b('read','اقرأ'):''}        ${kind==='wird'&&!sh?b('pick','غيّر الورد','plain'):''}
     ${locked?'':sh ? b('v-excellent','ممتاز','pri')+b('v-good','جيد')+b('v-repeat','يُعاد','no')+b('excuse','عذر','plain')+(e?b('note','ملاحظة','plain'):'')
       : b('done', kind==='wird'?'راجعت وِردي':'أجريت العرض','pri') + b('missed','لم أفعل','no')}</div></div>`;
 }
@@ -537,14 +577,14 @@ function pollCard(p, kind, due){
     ${kind==='wird' && p.wird_fixed?.length && p.wird_from && due>=p.wird_from ? '<p class="mut" style="font-size:13px;margin:2px 0">وِردك مُثبَّت لكل الأيام</p>' : ''}
     ${e?.note?`<p class="card" style="background:var(--soft)">ملاحظة الشيخ: ${esc(e.note)}</p>`:''}
     ${locked || !list.length ? '' : `<div class="vote">${b('done',yes+(done?' ✓':''), missed?'plain':'pri')}${b('missed',no+(missed?' ✓':''),'no')}</div>`}
-    ${list.length ? `<div class="minor">${b('read','📖 اقرأ','plain')}${kind==='wird'?b('pick','غيّر الورد','plain'):''}</div>
+    ${list.length ? `<div class="minor">${b('recite',kind==='wird'?'🎙 سمّع وردك':'🎙 سمّع عرضك','pri')}${b('read','📖 اقرأ','plain')}${kind==='wird'?b('pick','غيّر الورد','plain'):''}</div>
     <details><summary>بداية المقدار ونهايته</summary>${passage(list)}</details>` : ''}</div>`;
 }
 function debtRow(p, d){
   const list = listFor(p,d.kind,d.due), data = `data-kind="${d.kind}" data-due="${d.due}" data-list="${list.join(',')}"`;
   return `<div class="card debt"><div class="row"><b>${KIND[d.kind]}</b><span class="mut">${nice(d.due)} · ${ago(d.due)}</span></div>
     ${list.length?`<p class="mut" style="margin:4px 0 0">${label(list)}</p>`:''}
-    <div class="minor"><button class="pri" data-act="done" ${data}>قضيتُه ✓</button>${list.length?`<button class="plain" data-act="read" ${data}>📖 اقرأ</button>`:''}</div></div>`;
+    <div class="minor"><button class="pri" data-act="done" ${data}>قضيتُه ✓</button>${list.length?`<button class="pri" data-act="recite" ${data}>🎙 سمّع</button><button class="plain" data-act="read" ${data}>📖 اقرأ</button>`:''}</div></div>`;
 }
 function todayView(p){
   if (me.role==='sheikh') return todayViewFull(p);
@@ -723,7 +763,8 @@ async function act(el){
   if (a==='meEdit'){ meEditing=true; return render(); }
   if (a==='meCancel'){ meEditing=false; return render(); }
   if (a==='toggle'){ signup = !signup; return render(); }
-  if (a==='rvToggle' || a==='rvMic' || a==='rvReset' || a==='rvHint' || a==='rvOpts') return rvAct(a, el);
+  if (a==='rvToggle' || a==='rvMic' || a==='rvReset' || a==='rvHint' || a==='rvOpts' || a==='rvClear') return rvAct(a);
+  if (a==='recite'){ reader(list,false); const g = $('#dlg'); g.dataset.kind = d.kind||''; g.dataset.due = d.due||''; rvOpen(); rvStart(); return; }
   if (a==='read'){ reader(list,false); const g = $('#dlg'); g.dataset.kind = d.kind||''; g.dataset.due = d.due||''; return; }
   if (a==='pick'){
     const g = $('#dlg');
@@ -846,7 +887,7 @@ window.addEventListener('pagehide',saveUi);
 document.addEventListener('click', ev => {
   if (RV){ const bw = ev.target.closest('#dlg .w.bad, #dlg .w.miss'); if (bw) return rvForgive(bw); }
   const hidden = ev.target.closest('.ayah.hide'); if (hidden) return hidden.classList.remove('hide');
-  const ayah = ev.target.closest('.ayah[data-k]'); if (ayah) return showTafsir(+ayah.dataset.k);
+  const ayah = ev.target.closest('.ayah[data-k]'); if (ayah){ if (RV?.hide && !ayah.classList.contains('rv-done')) return; return showTafsir(+ayah.dataset.k); }   // لا نكشف تفسير آية لم تُقرأ بعد
   const el = ev.target.closest('[data-act]'); if (el) act(el).catch(fail);
 });
 document.addEventListener('change', ev => {

@@ -85,7 +85,8 @@
     o = o || {};
     const n = P.n, hs = hyp.map(skel), m = hs.length, interim = !!o.interim;
     const located = o.base != null, base = located ? o.base : 0;
-    const lo = located ? Math.max(0, base - (o.back == null ? 60 : o.back)) : 0;
+    const al = o.alias, cst = (w, e) => al && al.size && al.has(w + '|' + e) ? 0.1 : cost(w, e);   // ما تعلّمناه من جهاز القارئ: «كلمة يكتبها جهازه هكذا دائمًا»
+    const lo = located ? Math.max(0, base - (o.back == null ? 300 : o.back)) : 0;
     const hi = located ? Math.min(n, base + (o.fwd == null ? 140 : o.fwd) + m) : n;
     const W = hi - lo + 1, N = (m + 1) * W;
     const f = new Float64Array(N).fill(INF), bp = new Int32Array(N).fill(-1), op = new Uint8Array(N);
@@ -103,8 +104,8 @@
         if (i >= m) continue;
         if (j < n) {
           let c;
-          if (last) c = P.sk[j].startsWith(w) ? 0.05 : Math.min(cost(w, P.sk[j]), 0.5) * 0.6;           // آخر كلمة مؤقتة قد تكون ناقصة
-          else c = cost(w, P.sk[j]);
+          if (last) c = P.sk[j].startsWith(w) ? 0.05 : Math.min(cst(w, P.sk[j]), 0.5) * 0.6;           // آخر كلمة مؤقتة قد تكون ناقصة
+          else c = cst(w, P.sk[j]);
           relax(i + 1, jj + 1, cur + c, from, OP.M);
           if (j + 1 < n && w.length >= 3) {                                                            // كلمتان جمعهما المحرك
             for (const f2 of P.merge(j)) { if (f2 === w) { relax(i + 1, jj + 2, cur + 0.15, from, OP.MM); break; } if (w.length >= 5 && Math.abs(f2.length - w.length) <= 1 && lev(f2, w) <= 1) relax(i + 1, jj + 2, cur + 0.5, from, OP.MM); }
@@ -120,7 +121,7 @@
           for (const j2 of P.cands(w)) {
             if (j2 < lo || j2 >= hi) continue;
             const d = j2 - j; if (d >= 0 && d <= 3) continue;
-            const c0 = cost(w, P.sk[j2]); if (c0 > 0.2) continue;
+            const c0 = cst(w, P.sk[j2]); if (c0 > 0.2) continue;
             const jc = d < 0 ? 1.0 + 0.012 * -d : 1.8 + 0.04 * d;
             relax(i + 1, j2 - lo + 1, cur + jc + c0, from, OP.J);
           }
@@ -167,11 +168,17 @@
       this.segs = [];                                        // لكل نتيجة: كم كلمة اعتُمدت منها
       this.finalDone = 0;
       this.prevWords = null;
-      this.view = { cur: this.base || 0, ratio: 0, tent: new Map(), locked: this.located };
+      this.view = { cur: this.base || 0, ratio: 0, tent: new Map(), locked: this.located, hi: 0 };
       this.errors = 0;
+      this.alias = opts.alias instanceof Set ? opts.alias : new Set();   // «ما يسمعه جهاز القارئ|الكلمة الصحيحة»
+      this.heard = new Map();                                // آخر ما سمعه المحرك مكان الكلمة j حين عُدّت مختلفة
+      this.hist = [];                                        // آخر نسخ مؤقتة لكل نتيجة (تُضاف بدائلَ عند انتهائها)
+      this.hi = this.base || 0;                              // أبعد موضع بلغه القارئ (لا يتراجع عند إعادة آية)
       this.pend = new Map();                                 // كلمات مشتبه بها ينقصها تأكيد ما بعدها: j → 'B' (بدّل) أو 'M' (ترك)
     }
-    newSession() { this.segs = []; this.finalDone = 0; this.prevWords = null; }
+    newSession() { this.segs = []; this.finalDone = 0; this.prevWords = null; this.hist = []; }
+    /* القارئ أكّد أن كلمة j صحيحة: نتذكر ما كتبه جهازه مكانها فلا نعدّه خطأً بعد الآن. يُرجع المفتاح للحفظ */
+    learn(j) { const h = this.heard.get(j); if (!h || h === this.P.sk[j]) return null; const k = h + '|' + this.P.sk[j]; this.alias.add(k); return k; }
     setBase(p) { this.base = p; this.located = true; }
     words(t) { return String(t || '').split(/\s+/).filter(x => skel(x)); }
 
@@ -189,13 +196,20 @@
           if (x.c < 0.1) { this.st[j] = ST.OK; matched++; }
           else if (x.c < 0.6) { this.st[j] = x.c < 0.17 ? ST.OK : ST.NEAR; matched++; }
           else {                                                  // كلمة مختلفة
+            if (hyp[x.i] != null) this.heard.set(j, skel(hyp[x.i]));
             const base0 = !soft && (conf == null || conf >= 0.45) && P.sk[j].length >= 3 && x.c >= 1.0;   // الحكم بالخطأ للنتيجة النهائية فقط
             const rescued = others && others.some(s => s.has(j));  // بديل آخر من المحرك يطابقها: لا نتهم القارئ
             const confident = base0 && goodAfter(idx);
             this.st[j] = confident && !rescued ? ST.BAD : ST.UNSURE;
             if (base0 && !confident && !rescued) this.pend.set(j, 'B');   // ننتظر الجملة التالية لتؤكد أن القارئ تابع بعدها
           }
-        } else if (x.t === 6) { if (x.nj - 1 < this.n) { this.st[x.nj - 1] = ST.OK; matched++; }
+        } else if (x.t === 6) {
+          if (x.nj - 1 < this.n) { this.st[x.nj - 1] = ST.OK; matched++; }
+          // قفز للأمام: الكلمات التي تجاوزها ولم يقرأها من قبل تُعدّ متروكة (يُحكم بذلك في النتيجة النهائية بعد تأكّد ما بعدها)
+          const to = x.nj - 1; if (to - x.j > 0 && to - x.j <= 120 && x.j >= 0) for (let q = x.j; q < to && q < this.n; q++) {
+            if (this.st[q] === ST.OK || this.st[q] === ST.NEAR) continue;
+            this.st[q] = !soft && P.sk[q].length >= 3 && goodAfter(idx) && (conf == null || conf >= 0.45) ? ST.MISS : ST.PASS;
+          }
         } else if (x.t === 2) { this.st[x.j] = ST.OK; if (x.j + 1 < this.n) this.st[x.j + 1] = ST.OK; matched++; }
         else if (x.t === 3) { this.st[x.j] = ST.OK; matched++; }
         else if (x.t === 4) {
@@ -206,7 +220,7 @@
           if (base0 && !goodAfter(idx)) this.pend.set(j, 'M');
         }
       });
-      this.base = a.pos[upTo]; this.located = true;
+      this.base = a.pos[upTo]; this.located = true; if (this.base > this.hi) this.hi = this.base;
       if (!soft) this.resolvePending();
       return true;
     }
@@ -229,32 +243,35 @@
         const seg = this.segs[r] || (this.segs[r] = { used: 0 });
         let best = null;
         const cands = [];
-        for (const alt of res.alts) {
+        const extra = (this.hist[r] || []).filter(t => !res.alts.some(a => a.t === t)).map(t => ({ t, c: null, extra: true }));   // ما سمعه المحرك أثناء النطق قد يصحّح نسخته النهائية
+        const alts = res.alts.concat(extra);
+        for (const alt of alts) {
           let hyp = this.words(alt.t); hyp = this.dedupe(hyp, r);
           if (seg.start == null) hyp = hyp.slice(seg.used);       // لم يُثبَّت شيء من هذه الجملة: نبدأ من الموضع الحالي
-          const a = align(P, hyp, { base: seg.start == null ? this.base : seg.start, interim: false });
-          cands.push({ a, hyp, c: alt.c });
-          if (!best || a.cost < best.a.cost - 1e-9) best = cands[cands.length - 1];
+          const a = align(P, hyp, { base: seg.start == null ? this.base : seg.start, interim: false, alias: this.alias });
+          cands.push({ a, hyp, c: alt.c, extra: alt.extra });
+          if (!alt.extra && (!best || a.cost < best.a.cost - 1e-9)) best = cands[cands.length - 1];   // النسخ المؤقتة تنقذ الكلمات فقط ولا تُختار أساسًا
         }
         if (best && best.hyp.length) {
           const others = cands.filter(x => x !== best).map(x => this.okSet(x.a));
           this.commit(best.a, best.hyp, best.hyp.length, best.c, others);
         }
-        this.prevWords = this.words((best && res.alts[cands.indexOf(best)] || res.alts[0]).t);
+        this.prevWords = this.words((best && alts[cands.indexOf(best)] || alts[0]).t);
         this.finalDone = r + 1;
       }
       // 2) الجملة الجارية: محاذاة مؤقتة تتحدث مع كل كلمة، وتُعتمد منها المقدمة المستقرة
-      v.tent = new Map(); v.ratio = 0;
+      v.tent = new Map(); v.ratio = 0; v.hi = this.hi;
       const act = results.length > this.finalDone ? results[results.length - 1] : null;
       if (act && !act.final) {
         const r = results.length - 1, seg = this.segs[r] || (this.segs[r] = { used: 0 });
+        this.hist[r] = act.alts.map(a => a.t);
         let hyp = this.words(act.alts[0].t); hyp = this.dedupe(hyp, r); hyp = hyp.slice(seg.used);
         if (hyp.length) {
-          let a = align(P, hyp, { base: this.base, interim: true });
+          let a = align(P, hyp, { base: this.base, interim: true, alias: this.alias });
           if (hyp.length > 14 && (this.located || a.ops.filter(x => x.t === 1 && x.c < 0.6).length >= 3)) {   // مقدمة مستقرة: نعتمدها ونُبقي آخر 6 كلمات مؤقتة
             const k = hyp.length - 6;
             const b0 = this.base;
-            if (this.commit(a, hyp, k, act.alts[0].c, null, true)) { if (seg.start == null) seg.start = b0; seg.used += k; hyp = hyp.slice(k); a = align(P, hyp, { base: this.base, interim: true }); }
+            if (this.commit(a, hyp, k, act.alts[0].c, null, true)) { if (seg.start == null) seg.start = b0; seg.used += k; hyp = hyp.slice(k); a = align(P, hyp, { base: this.base, interim: true, alias: this.alias }); }
           }
           const good = x => (x.t === 1 && x.c < 0.6) || x.t === 6;
           const lockedNow = this.located || a.ops.filter(good).length >= 2;
