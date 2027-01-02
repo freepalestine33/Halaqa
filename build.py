@@ -18,6 +18,9 @@ data = {
   'surahs': {r['sura_no']: r['sura_name_ar'].strip() for r in src},
   'ayat': [[r['sura_no'], r['aya_no'], r['aya_text']] for r in src],
   'athman': [[idx[a, b], idx[c, d]] for a, b, c, d in rows],
+  # Warsh and Hafs number ayat differently, and the tafsir source counts as Hafs:
+  # "sura:warsh_aya" -> [first, last] Hafs aya, listed only where the numbers differ.
+  'hafs': json.load(open(R/'warsh_hafs.json')),
 }
 # Words are shaped here and drawn as SVG paths, so no phone font engine can drop or move a dot or haraka
 # (iOS did exactly that with this font).

@@ -414,12 +414,17 @@ async function showTafsir(k){
   try {
     let text = tafsirCache.get(key);
     if (!text){
-      const response = await fetch(`https://quranenc.com/api/v1/translation/aya/arabic_moyassar/${sura}/${aya}?without_footnotes_symbols=1`);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json(), result = payload?.result;
-      if (!result || String(result.sura)!==String(sura) || String(result.aya)!==String(aya) || typeof result.translation!=='string' || !result.translation.trim())
-        throw new Error('استجابة غير صالحة من المصدر');
-      text = result.translation;
+      const [first, last] = Q.hafs[key] || [aya, aya];   // أرقام الآيات المقابلة بعدّ حفص
+      const parts = await Promise.all(Array.from({length: last-first+1}, async (_, i) => {
+        const n = first+i;
+        const response = await fetch(`https://quranenc.com/api/v1/translation/aya/arabic_moyassar/${sura}/${n}?without_footnotes_symbols=1`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const payload = await response.json(), result = payload?.result;
+        if (!result || String(result.sura)!==String(sura) || String(result.aya)!==String(n) || typeof result.translation!=='string' || !result.translation.trim())
+          throw new Error('استجابة غير صالحة من المصدر');
+        return result.translation;
+      }));
+      text = parts.join(' ');
       tafsirCache.set(key,text);
     }
     if (request!==tafsirRequest) return;
