@@ -30,15 +30,19 @@ hbfont = hb.Font(hb.Face(ttf.read_bytes()))
 words, glyphs, ids = {}, {}, {}
 dots = Dots(tt)
 marks = {n for n, c in tt['GDEF'].table.GlyphClassDef.classDefs.items() if c == 3}
+# When ya (or waw) carries its own sukun or madda and a hamza follows (شَيْـٔا), the shaper would merge
+# the two into ئ and the ya would vanish. A tatweel, for drawing only, keeps the hamza on the line as in the mushaf.
+OWN_MARK_THEN_HAMZA = re.compile('([\u0648\u064a\u06d2][\u064b-\u0653\u0656-\u065f\u0670]+)([\u0654\u0655])')
 for w in sorted({w for r in src for w in re.split('[ \xa0]+', r['aya_text']) if w}):
-    buf = hb.Buffer(); buf.add_str(w); buf.guess_segment_properties()
+    drawn = OWN_MARK_THEN_HAMZA.sub('\\1\u0640\\2', w)
+    buf = hb.Buffer(); buf.add_str(drawn); buf.guess_segment_properties()
     if re.fullmatch('[\u0660-\u0669]+', w): buf.direction = 'ltr'   # aya numbers read left to right
     hb.shape(hbfont, buf)
     x, placed = 0, []
     for g, p in zip(buf.glyph_infos or [], buf.glyph_positions or []):
         assert g.codepoint != 0, ('missing glyph', w)
         nm = order[g.codepoint]
-        if nm in YA and w[g.cluster] == '\u064a': nm += '*'          # ي drawn with its two dots
+        if nm in YA and drawn[g.cluster] == '\u064a': nm += '*'          # ي drawn with its two dots
         placed.append([nm, x + p.x_offset, p.y_offset, g.cluster])
         x += p.x_advance
     # every fa and qaf letter of the word must be one of the glyphs we re-dot
